@@ -78,6 +78,12 @@ function App() {
     void initAuth();
   }, [initAuth]);
 
+  // 登录界面阶段也要应用已保存的主题（否则登录窗永远用默认主题，
+  // 选过深色主题的用户在登录时会闪一下浅色）
+  useEffect(() => {
+    void initSettings();
+  }, [initSettings]);
+
   // 锁定态窗口收缩为登录窗尺寸，解锁后恢复主窗口尺寸
   useEffect(() => {
     window.api.window.setLockedMode(!unlocked).catch(() => undefined);

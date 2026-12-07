@@ -6,10 +6,79 @@
   align-items: center;
   justify-content: center;
   padding: 40px 20px;
-  background: var(--bg);
   overflow: hidden;
   /* 无标题栏的无边框窗：空白处可拖动窗口 */
   -webkit-app-region: drag;
+  /* 主题一致的背景：基础色 + 两角向 accent 色渐变晕染 */
+  background:
+    radial-gradient(120% 130% at 8% -10%, color-mix(in srgb, var(--accent) 16%, transparent) 0%, transparent 55%),
+    radial-gradient(120% 130% at 108% 112%, color-mix(in srgb, var(--accent) 16%, transparent) 0%, transparent 55%),
+    var(--bg);
+}
+
+/* 装饰层：不响应事件，不挡拖拽与点击 */
+.login-decor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.login-glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(44px);
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+  animation: login-float 9s ease-in-out infinite alternate;
+}
+
+.login-glow-1 {
+  width: 250px;
+  height: 250px;
+  top: -70px;
+  left: -50px;
+}
+
+.login-glow-2 {
+  width: 210px;
+  height: 210px;
+  bottom: -60px;
+  right: -40px;
+  animation-delay: 3s;
+}
+
+@keyframes login-float {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(14px, -10px);
+  }
+}
+
+/* 极淡的点阵网格，增加质感 */
+.login-grid {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--text-faint) 30%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 24px 24px;
+  opacity: 0.35;
+  mask-image: radial-gradient(120% 120% at 50% 45%, #000 40%, transparent 100%);
+  -webkit-mask-image: radial-gradient(120% 120% at 50% 45%, #000 40%, transparent 100%);
+}
+
+/* 右下角放大的绿勾水印 */
+.login-watermark {
+  position: absolute;
+  width: 230px;
+  height: 230px;
+  right: 12px;
+  bottom: 8px;
+  opacity: 0.07;
 }
 
 .login-exit {
@@ -24,6 +93,7 @@
   font-size: 13px;
   cursor: pointer;
   -webkit-app-region: no-drag;
+  z-index: 2;
 }
 
 .login-exit:hover {
@@ -43,33 +113,71 @@
   border-radius: var(--radius);
   box-shadow: var(--shadow-lg);
   -webkit-app-region: no-drag;
+  position: relative;
+  z-index: 1;
+}
+
+.login-header {
+  display: flex;
+  flex-direction: column;
 }
 
 .login-brand {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 4px;
 }
 
 .login-logo {
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   flex-shrink: 0;
-  border-radius: 9px;
+  border-radius: 10px;
   object-fit: cover;
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
 .login-title {
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  line-height: 1.2;
+  /* 渐变色标题字，与主题 accent 呼应 */
+  background: linear-gradient(
+    120deg,
+    var(--accent) 0%,
+    color-mix(in srgb, var(--accent) 45%, var(--text)) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.login-tagline {
+  margin-top: 3px;
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: var(--text-faint);
+}
+
+.login-greeting {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.login-hello {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 1px;
   color: var(--text);
 }
 
-.login-subtitle {
+.login-hello-sub {
+  margin-top: 5px;
   font-size: 12px;
+  letter-spacing: 0.5px;
   color: var(--text-muted);
-  margin-top: 2px;
 }
 
 .login-field {

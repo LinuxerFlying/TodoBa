@@ -78,13 +78,27 @@ export function LoginScreen() {
       <button type="button" className="login-exit" title="退出 TodoBa" onClick={handleExit}>
         ✕
       </button>
+      <div className="login-decor" aria-hidden="true">
+        <span className="login-glow login-glow-1" />
+        <span className="login-glow login-glow-2" />
+        <span className="login-grid" />
+        <img className="login-watermark" src={appIcon} alt="" />
+      </div>
       <form className="login-card" onSubmit={submit}>
-        <div className="login-brand">
-          <img className="login-logo" src={appIcon} alt="" />
-          <div className="login-brand-text">
-            <div className="login-title">TodoBa</div>
-            <div className="login-subtitle">
+        <div className="login-header">
+          <div className="login-brand">
+            <img className="login-logo" src={appIcon} alt="" />
+            <div className="login-brand-text">
+              <div className="login-title">TodoBa</div>
+              <div className="login-tagline">本地优先 · 印象笔记风格待办</div>
+            </div>
+          </div>
+          <div className="login-greeting">
+            <div className="login-hello">
               {checking ? '正在读取本地账号…' : isSetup ? '设置本地账号' : '欢迎回来'}
+            </div>
+            <div className="login-hello-sub">
+              {isSetup ? '创建一个只属于本机的账号，密码仅存于本机' : '输入密码，解锁你的待办事项'}
             </div>
           </div>
         </div>
