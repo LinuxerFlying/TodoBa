@@ -78,6 +78,11 @@ function App() {
     void initAuth();
   }, [initAuth]);
 
+  // 锁定态窗口收缩为登录窗尺寸，解锁后恢复主窗口尺寸
+  useEffect(() => {
+    window.api.window.setLockedMode(!unlocked).catch(() => undefined);
+  }, [unlocked]);
+
   useEffect(() => {
     if (!unlocked) return;
     let offChanges: (() => void) | null = null;

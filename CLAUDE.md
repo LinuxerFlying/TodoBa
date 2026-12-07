@@ -55,7 +55,7 @@ electron-builder 配置嵌在 `package.json` 的 `"build"` 字段，`signAndEdit
 
 ### Main 进程 (`electron/main/`)
 
-- `index.ts` — 应用入口：创建无边框 BrowserWindow（`frame: false`, `titleBarStyle: 'hidden'`，1280×820，min 960×640），注册所有 IPC handler，启动 chokidar 监听 vault；单实例锁、`--hidden` 启动（自启用）、`app.setAppUserModelId('com.todoba.app')`、关闭到托盘、初始化提醒调度与托盘
+- `index.ts` — 应用入口：创建无边框 BrowserWindow（`frame: false`, `titleBarStyle: 'hidden'`，锁定态 400×560 登录窗、解锁后 1280×820，min 960×640），注册所有 IPC handler，启动 chokidar 监听 vault；单实例锁、`--hidden` 启动（自启用）、`app.setAppUserModelId('com.todoba.app')`、关闭到托盘、初始化提醒调度与托盘
 - `ipc/todos.ts` — **核心**：Markdown 文件 CRUD、frontmatter 解析/序列化、原子写入、版本快照、回滚（写盘逻辑集中在 `services/todo-files.ts`）
 - `ipc/settings.ts` — electron-store 包装，key：`theme`、`vaultPath`、`reminderEnabled`、`reminderSound`、`reminderDefaultTime`、`closeToTray`、`reminderPausedUntil`，store 文件名 `todoba-settings.json`；提供 `onVaultChange` / `onReminderChange` 回调
 - `ipc/reminders.ts` — 提醒列表/稍后/完成/清除/测试通知、开机自启读写
@@ -84,7 +84,7 @@ electron-builder 配置嵌在 `package.json` 的 `"build"` 字段，`signAndEdit
 - `auth`：`status / setup / login / reset`
 - `reminders`：`list / test / snooze / complete / clear / onFired / onOpen / onOpenCenter`
 - `app`：`getAutoLaunch / setAutoLaunch`
-- `window`：`minimize / maximize / close / isMaximized`（自定义标题栏用）
+- `window`：`minimize / maximize / close / isMaximized / setLockedMode`（自定义标题栏用；`setLockedMode` 切换登录窗/主窗口尺寸，渲染端在 `unlocked` 变化时调用）
 
 ### Renderer (`src/`)
 

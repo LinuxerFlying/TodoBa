@@ -121,7 +121,9 @@ const api = {
     minimize: () => ipcRenderer.invoke('window:minimize'),
     maximize: () => ipcRenderer.invoke('window:maximize'),
     close: () => ipcRenderer.invoke('window:close'),
-    isMaximized: () => ipcRenderer.invoke('window:isMaximized')
+    isMaximized: () => ipcRenderer.invoke('window:isMaximized'),
+    setLockedMode: (locked: boolean) =>
+      ipcRenderer.invoke('window:setLockedMode', { locked })
   },
   updater: {
     getState: () => ipcRenderer.invoke('updater:getState'),

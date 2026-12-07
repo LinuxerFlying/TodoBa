@@ -91,6 +91,18 @@ ipcMain.handle('window:isMaximized', () => BrowserWindow.getFocusedWindow()?.isM
 ipcMain.handle('window:close', () => {
   BrowserWindow.getFocusedWindow()?.close();
 });
+ipcMain.handle('window:setLockedMode', (_e, { locked }: { locked: boolean }) => {
+  const w = BrowserWindow.fromWebContents(_e.sender) ?? win;
+  if (!w || w.isDestroyed()) return false;
+  const size = locked ? LOGIN_WINDOW : MAIN_WINDOW;
+  w.setMinimumSize(size.minWidth, size.minHeight);
+  // 最大化/全屏时先不动尺寸，等取消后再恢复；普通状态下直接切到目标尺寸
+  if (!w.isMaximized() && !w.isFullScreen()) {
+    w.setSize(size.width, size.height, true);
+    w.center();
+  }
+  return true;
+});
 
 registerSettingsIpc({
   onVaultChange: (vaultPath) => {
@@ -163,13 +175,18 @@ function registerAssetProtocol() {
   console.log('[asset] protocol registered');
 }
 
+// 锁定态窗口收缩成紧凑登录窗，解锁后恢复主窗口尺寸。
+// 每次启动都处于锁定态（设置账号或登录），所以窗口创建时直接用登录窗尺寸，避免先闪出大窗。
+const LOGIN_WINDOW = { width: 400, height: 560, minWidth: 360, minHeight: 480 };
+const MAIN_WINDOW = { width: 1280, height: 820, minWidth: 960, minHeight: 640 };
+
 function createWindow(forceShow = false): BrowserWindow {
   const shouldShow = forceShow || !START_HIDDEN;
   win = new BrowserWindow({
-    width: 1280,
-    height: 820,
-    minWidth: 960,
-    minHeight: 640,
+    width: LOGIN_WINDOW.width,
+    height: LOGIN_WINDOW.height,
+    minWidth: LOGIN_WINDOW.minWidth,
+    minHeight: LOGIN_WINDOW.minHeight,
     title: 'TodoBa',
     backgroundColor: '#f6f1e1',
     titleBarStyle: 'hidden',
