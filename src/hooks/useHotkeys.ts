@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useTodoStore } from '../store/useTodoStore';
 import { useUiStore } from '../store/useUiStore';
+import { useAuthStore } from '../store/useAuthStore';
 import type { Quadrant } from '../types/todo';
 
 export function useHotkeys() {
@@ -20,6 +21,8 @@ export function useHotkeys() {
     };
 
     const handler = async (e: KeyboardEvent) => {
+      // 未解锁时快捷键一律失效
+      if (useAuthStore.getState().phase !== 'ready') return;
       const mod = e.ctrlKey || e.metaKey;
       // Ctrl+N new
       if (mod && e.key.toLowerCase() === 'n') {

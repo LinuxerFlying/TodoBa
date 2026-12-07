@@ -59,6 +59,8 @@ electron-builder 配置嵌在 `package.json` 的 `"build"` 字段，`signAndEdit
 - `ipc/todos.ts` — **核心**：Markdown 文件 CRUD、frontmatter 解析/序列化、原子写入、版本快照、回滚（写盘逻辑集中在 `services/todo-files.ts`）
 - `ipc/settings.ts` — electron-store 包装，key：`theme`、`vaultPath`、`reminderEnabled`、`reminderSound`、`reminderDefaultTime`、`closeToTray`、`reminderPausedUntil`，store 文件名 `todoba-settings.json`；提供 `onVaultChange` / `onReminderChange` 回调
 - `ipc/reminders.ts` — 提醒列表/稍后/完成/清除/测试通知、开机自启读写
+- `ipc/auth.ts` — 本地账号：`auth:status / setup / login / reset`；`login` 失败时延迟 400ms 防爆破
+- `services/auth.ts` — 本地账号服务：密码用 scrypt 加盐哈希存 `todoba-auth.json`（`%APPDATA%/TodoBa/`），文件里没有明文；`setupAccount` 校验用户名 ≤32 字符、密码 4~128 位，`login` 用 `timingSafeEqual` 比对，`resetAccount` 清空账号回到初始设置
 - `services/markdown-parser.ts` — gray-matter 解析；所有字段都有 clamp/coerce 兜底（非法 quadrant→q2，非法 status→todo，非法 progress→0；缺 created/updated 用文件 mtime；`remind` 兼容 js-yaml 解析出的 Date）
 - `services/markdown-writer.ts` — **原子写入**：先写 `{id}.md.tmp` 再 `fs.rename`，防崩溃损坏
 - `services/file-watcher.ts` — chokidar 封装，含 `justWrote` Set 自写防抖（800ms TTL）；chokidar v4 不支持 glob，改为监听 vault 目录本身（`depth: 0`），在 handler 里过滤 `.md`（`.history/` 等子目录因此不会被监听）
@@ -79,13 +81,15 @@ electron-builder 配置嵌在 `package.json` 的 `"build"` 字段，`signAndEdit
 - `todos`：`list / read / create / update / delete / batchUpdate / versions / readVersion / rollback / onChange`
 - `settings`：`get / set`
 - `vault`：`pick / scan`
+- `auth`：`status / setup / login / reset`
 - `reminders`：`list / test / snooze / complete / clear / onFired / onOpen / onOpenCenter`
 - `app`：`getAutoLaunch / setAutoLaunch`
 - `window`：`minimize / maximize / close / isMaximized`（自定义标题栏用）
 
 ### Renderer (`src/`)
 
-- `App.tsx` — 启动流程：`useSettingsStore.init()` → `useTodoStore.loadAll()` → 订阅 `vault:changed` 增量更新
+- `App.tsx` — 启动流程：`useAuthStore.init()` 先决定登录/设置/解锁 → 解锁后才 `useSettingsStore.init()` → `useTodoStore.loadAll()` → 订阅 `vault:changed` 增量更新；未解锁（`phase !== 'ready'`）时渲染 `LoginScreen`，提醒弹窗/托盘打开/快捷键全部跳过
+- `components/auth/` — LoginScreen：设置账号（用户名 + 密码 + 确认）与登录两态，登录页显示用户名与上次登录时间，底部「忘记密码？重置账号」清空本地凭据回设置态（`window.confirm` 确认）
 - `components/layout/` — AppLayout 三栏外壳、Sidebar、TitleBar、SearchBar、TagList
 - `components/kanban/` — KanbanBoard（DndContext）、QuadrantColumn（useDroppable）、TodoCard（useDraggable）
 - `components/editor/` — TodoEditor、MetadataForm、MarkdownEditor（双栏 编辑/分栏/预览 + 500ms 防抖自动保存）、HistoryModal

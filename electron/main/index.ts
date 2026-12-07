@@ -7,6 +7,7 @@ import { registerAssetsIpc } from './ipc/assets';
 import { registerSyncIpc } from './ipc/sync';
 import { registerUpdaterIpc } from './ipc/updater';
 import { registerRemindersIpc } from './ipc/reminders';
+import { registerAuthIpc } from './ipc/auth';
 import { initUpdater } from './services/updater';
 import { syncEngine } from './services/sync-engine';
 import { vaultWatcher } from './services/file-watcher';
@@ -105,6 +106,7 @@ registerAssetsIpc();
 registerSyncIpc();
 registerUpdaterIpc();
 registerRemindersIpc();
+registerAuthIpc();
 
 async function ensureDefaultVault() {
   const { vaultPath } = getSettings();

@@ -1,9 +1,11 @@
 import { useEffect } from 'react';
 import { AppLayout } from './components/layout/AppLayout';
+import { LoginScreen } from './components/auth/LoginScreen';
 import { useSettingsStore } from './store/useSettingsStore';
 import { useTodoStore } from './store/useTodoStore';
 import { useSyncStore } from './store/useSyncStore';
 import { useUpdaterStore } from './store/useUpdaterStore';
+import { useAuthStore } from './store/useAuthStore';
 import { useHotkeys } from './hooks/useHotkeys';
 import { useUiStore } from './store/useUiStore';
 import { inMinutes } from './lib/date';
@@ -66,9 +68,18 @@ function App() {
   const reloadOne = useTodoStore((s) => s.reloadOne);
   const error = useTodoStore((s) => s.error);
 
+  const authPhase = useAuthStore((s) => s.phase);
+  const initAuth = useAuthStore((s) => s.init);
+  const unlocked = authPhase === 'ready';
+
   useHotkeys();
 
   useEffect(() => {
+    void initAuth();
+  }, [initAuth]);
+
+  useEffect(() => {
+    if (!unlocked) return;
     let offChanges: (() => void) | null = null;
     let offPulled: (() => void) | null = null;
     (async () => {
@@ -94,36 +105,44 @@ function App() {
       offChanges?.();
       offPulled?.();
     };
-  }, [initSettings, initSync, initUpdater, loadAll, upsertOne, removeOne, reloadOne]);
+  }, [unlocked, initSettings, initSync, initUpdater, loadAll, upsertOne, removeOne, reloadOne]);
 
   useEffect(() => {
+    if (!unlocked) return;
     if (error) toast.error(error);
-  }, [error]);
+  }, [error, unlocked]);
 
   // Tray actions can change settings (pause reminders, close-to-tray, autostart).
   // Re-read them whenever the window regains focus so the sidebar stays in sync.
   useEffect(() => {
+    if (!unlocked) return;
     const onFocus = () => {
       void initSettings();
     };
     window.addEventListener('focus', onFocus);
     return () => window.removeEventListener('focus', onFocus);
-  }, [initSettings]);
+  }, [initSettings, unlocked]);
 
   useEffect(() => {
     const offOpen = window.api.reminders.onOpen((payload) => {
       const id = (payload as { id?: string } | null)?.id;
-      if (id) openTodo(id);
+      if (!id) return;
+      // 未登录时不打开编辑器，避免盖在登录页上
+      if (useAuthStore.getState().phase !== 'ready') return;
+      openTodo(id);
     });
     const offFired = window.api.reminders.onFired((payload) => {
       const items = payload as FiredReminder[];
       if (!Array.isArray(items) || items.length === 0) return;
+      // 未登录时不弹应用内提醒，避免盖在登录页上
+      if (useAuthStore.getState().phase !== 'ready') return;
       // The system notification is the primary channel; only add an in-app
       // toast when the user is already looking at the window.
       if (!document.hasFocus()) return;
       showReminderToast(items);
     });
     const offOpenCenter = window.api.reminders.onOpenCenter(() => {
+      if (useAuthStore.getState().phase !== 'ready') return;
       useUiStore.getState().setReminderCenterOpen(true);
     });
     return () => {
@@ -132,6 +151,8 @@ function App() {
       offOpenCenter();
     };
   }, []);
+
+  if (!unlocked) return <LoginScreen />;
 
   return <AppLayout />;
 }

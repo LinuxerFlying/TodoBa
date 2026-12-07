@@ -32,6 +32,14 @@ const api = {
     pick: () => ipcRenderer.invoke('vault:pick'),
     scan: () => ipcRenderer.invoke('vault:scan')
   },
+  auth: {
+    status: () => ipcRenderer.invoke('auth:status'),
+    setup: (username: string, password: string) =>
+      ipcRenderer.invoke('auth:setup', { username, password }),
+    login: (username: string, password: string) =>
+      ipcRenderer.invoke('auth:login', { username, password }),
+    reset: () => ipcRenderer.invoke('auth:reset')
+  },
   reminders: {
     list: () => ipcRenderer.invoke('reminders:list'),
     test: () => ipcRenderer.invoke('reminders:test'),

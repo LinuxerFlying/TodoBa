@@ -11,6 +11,7 @@ import './styles/reminders.css';
 import './styles/list.css';
 import './styles/sync.css';
 import './styles/context-menu.css';
+import './styles/auth.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

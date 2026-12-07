@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { cx } from '../../lib/classnames';
 import { useUiStore } from '../../store/useUiStore';
 
-export function TitleBar() {
+export function TitleBar({ showEditorToggle = true }: { showEditorToggle?: boolean }) {
   const [maximized, setMaximized] = useState(false);
   const [version, setVersion] = useState('');
   const editorOpen = useUiStore((s) => s.editorOpen);
@@ -27,13 +27,15 @@ export function TitleBar() {
         <span className="titlebar-version">{version}</span>
       </div>
       <div className="titlebar-controls">
-        <button
-          className={cx('titlebar-btn', 'titlebar-btn-editor', !editorOpen && 'titlebar-btn-editor-hidden')}
-          title={editorOpen ? '隐藏编辑面板' : '显示编辑面板'}
-          onClick={toggleEditor}
-        >
-          ▮
-        </button>
+        {showEditorToggle && (
+          <button
+            className={cx('titlebar-btn', 'titlebar-btn-editor', !editorOpen && 'titlebar-btn-editor-hidden')}
+            title={editorOpen ? '隐藏编辑面板' : '显示编辑面板'}
+            onClick={toggleEditor}
+          >
+            ▮
+          </button>
+        )}
         <button
           className="titlebar-btn"
           title="最小化"
