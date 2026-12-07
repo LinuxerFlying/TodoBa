@@ -20,7 +20,7 @@ npm run typecheck    # tsc --noEmit 类型检查（唯一的代码质量工具�
 ```
 
 打包产物输出到 `release/`：
-- `release/TodoBa-Setup-0.7.0.exe` — NSIS 安装程序
+- `release/TodoBa-Setup-{version}.exe` — NSIS 安装程序
 - `release/win-unpacked/TodoBa.exe` — 便携版（免安装直接运行）
 
 构建前如果 `release/win-unpacked/TodoBa.exe` 正在运行需先关掉，否则无法覆盖（`taskkill //F //IM TodoBa.exe`）。
@@ -58,7 +58,7 @@ electron-builder 配置嵌在 `package.json` 的 `"build"` 字段，`signAndEdit
 - `services/id.ts` — nanoid(8) 生成短 ID
 - `services/todo-files.ts` — 统一的 list/read/create/update/delete/batchUpdate；写盘后 `markWrote` + `emitTodoChanged`，托盘操作可 `broadcast` 到渲染端
 - `services/todo-events.ts` — 进程内事件总线（`changed` / `deleted` / `reload`），提醒调度器和托盘监听它，避免轮询
-- `services/reminders.ts` — 提醒调度：30s tick、内存缓存、`todoba-reminders.json` 运行态（`remindAt` / `lastNotifiedAt` / `snoozedUntil`）、系统通知、暂停、启动 15 分钟 / 恢复 12 小时宽限
+- `services/reminders.ts` — 提醒调度：30s tick + 到点精确 timer（`scheduleNext`）、内存缓存、`todoba-reminders.json` 运行态（`remindAt` / `lastNotifiedAt` / `snoozedUntil`）、系统通知、暂停、启动 15 分钟 / 恢复 12 小时宽限
 - `services/tray.ts` — 托盘图标与右键提醒中心（分组菜单、稍后/完成/清除/打开、暂停、关闭到托盘、开机自启、退出）
 - `services/auto-launch.ts` — `app.setLoginItemSettings` 包装，仅打包版可用
 - `services/window-manager.ts` — 主窗口引用、显示/隐藏、退出标记、向渲染端发送消息（含窗口重建时等待加载）
@@ -160,7 +160,7 @@ Markdown 正文……
 8. **删除撤销**：乐观删除 + 5 秒 toast 内含撤销按钮，撤销走 `todos:create` 保留原 id 重建
 9. **拖放**：@dnd-kit/core，PointerSensor 5px 激活距离（避免点击被识别为拖放），closestCorners 碰撞检测，DragOverlay 显示带阴影的卡片克隆
 10. **frameless 窗口**：TitleBar 自己画 `-webkit-app-region: drag`，按钮区域 `no-drag`，最小化/最大化/关闭走 `window:*` IPC
-11. **提醒调度**（`services/reminders.ts`）：30s tick + 内存缓存；`lastNotifiedAt` 防重复通知，`snoozedUntil` 优先于 `remind`；启动宽限 15 分钟、休眠恢复宽限 12 小时，超出的只留在托盘列表不弹通知
+11. **提醒调度**（`services/reminders.ts`）：30s tick 兜底 + `scheduleNext` 到点精确定时器（误差 ~1s，0.7.1 起）；`lastNotifiedAt` 防重复通知，`snoozedUntil` 优先于 `remind`；启动宽限 15 分钟、休眠恢复宽限 12 小时，超出的只留在托盘列表不弹通知
 12. **提醒运行态与 Markdown 分离**：`remind` 进 frontmatter，`lastNotifiedAt`/`snoozedUntil` 进 `todoba-reminders.json`；换 vault 会清空运行态
 13. **托盘即提醒中心**：`tray.ts` 右键动态菜单按「待处理/稍后提醒/今天」分组，操作直接改 Markdown（`completeReminder`/`clearReminder` 会 `broadcast` 让渲染端刷新）；图标 `resources/tray.png`（有到期换 `tray-alert.png`），打包时随 `files` 进 asar
 14. **通知双通道**：窗口失焦时发系统通知（点击打开对应事项）；窗口聚焦时由渲染端弹 in-app toast，避免重复打扰

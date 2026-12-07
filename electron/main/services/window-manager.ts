@@ -17,7 +17,7 @@ export function setWindowFactory(factory: () => BrowserWindow | null) {
 }
 
 export function showMainWindow() {
-  if (!mainWindow) {
+  if (!mainWindow || mainWindow.isDestroyed()) {
     // The window factory shows the window after `ready-to-show`.
     mainWindow = createWindowFactory?.() ?? null;
     return;
@@ -26,6 +26,9 @@ export function showMainWindow() {
   if (w.isMinimized()) w.restore();
   w.show();
   w.focus();
+  // Windows can keep a window that was hidden to the tray behind other apps;
+  // raising it explicitly makes tray clicks feel immediate.
+  if (process.platform === 'win32') w.moveTop();
 }
 
 export function hideMainWindow() {

@@ -210,7 +210,10 @@ export function createTray() {
     return;
   }
 
+  // Windows delivers a double click as its own event (and not always as a
+  // `click`), so listen to both to make the icon feel responsive.
   tray.on('click', () => showMainWindow());
+  tray.on('double-click', () => showMainWindow());
   tray.on('right-click', () => {
     if (!tray) return;
     tray.popUpContextMenu(buildTrayMenu());

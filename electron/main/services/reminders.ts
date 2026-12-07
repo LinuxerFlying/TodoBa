@@ -45,6 +45,7 @@ const RESUME_GRACE_MS = 12 * 60 * 60_000;
 let started = false;
 let timer: NodeJS.Timeout | null = null;
 let tickSoonTimer: NodeJS.Timeout | null = null;
+let nextTimer: NodeJS.Timeout | null = null;
 let eventsBound = false;
 
 function isActive(status: Status): boolean {
@@ -207,6 +208,7 @@ export function stopReminders() {
     clearTimeout(tickSoonTimer);
     tickSoonTimer = null;
   }
+  clearNextTimer();
   started = false;
 }
 
@@ -225,6 +227,46 @@ function scheduleTickSoon() {
     tickSoonTimer = null;
     void tick();
   }, 1500);
+}
+
+function clearNextTimer() {
+  if (nextTimer) {
+    clearTimeout(nextTimer);
+    nextTimer = null;
+  }
+}
+
+/**
+ * Wake up exactly when the next reminder is due. The 30s interval alone would
+ * deliver reminders up to half a minute late; this keeps them on time while the
+ * interval stays as a safety net for clock changes and missed timers.
+ */
+function scheduleNext() {
+  clearNextTimer();
+  if (!started) return;
+
+  const now = Date.now();
+  const items = getItems();
+  let earliest = Infinity;
+
+  for (const todo of cache.values()) {
+    if (!todo.remind || !isActive(todo.status)) continue;
+    const remindMs = parseMs(todo.remind);
+    if (remindMs === null) continue;
+    const entry = items[todo.id];
+    const snoozedMs =
+      entry && entry.remindAt === todo.remind ? parseMs(entry.snoozedUntil) : null;
+    const nextMs = snoozedMs ?? remindMs;
+    if (nextMs > now && nextMs < earliest) earliest = nextMs;
+  }
+
+  if (!Number.isFinite(earliest)) return;
+  // +150ms so the wall clock has definitely passed the target when we wake up.
+  const delay = Math.max(50, Math.min(earliest - now + 150, 24 * 60 * 60_000));
+  nextTimer = setTimeout(() => {
+    nextTimer = null;
+    void tick();
+  }, delay);
 }
 
 export function listReminderViews(): ReminderView[] {
@@ -274,6 +316,9 @@ async function tick(options: TickOptions = {}) {
 
   const settings = getSettings();
   if (!settings.reminderEnabled || isPaused()) {
+    // Nothing will fire while paused; drop the precise timer and let the
+    // settings change (or the 30s interval) restart it.
+    clearNextTimer();
     emitUpdated();
     return;
   }
@@ -327,6 +372,7 @@ async function tick(options: TickOptions = {}) {
 
   if (dirty) saveItems(items);
   emitUpdated();
+  scheduleNext();
 }
 
 function persistAndNotify(due: Todo[], sound: boolean) {
