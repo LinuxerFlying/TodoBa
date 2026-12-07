@@ -70,10 +70,27 @@ jobs:
           node -v
           npm -v
           npm config get registry
-          npm ci --registry=https://registry.npmjs.org/ --no-audit --no-fund > "%RUNNER_TEMP%\npm-ci.log" 2>&1
+          npm ci --registry=https://registry.npmjs.org/ --include=dev --no-audit --no-fund > "%RUNNER_TEMP%\npm-ci.log" 2>&1
           set RC=%ERRORLEVEL%
           type "%RUNNER_TEMP%\npm-ci.log"
+          npm ls typescript --depth=0 > "%RUNNER_TEMP%\deps-check.log" 2>&1
+          if exist node_modules\.bin\tsc.cmd (echo TSC=present>> "%RUNNER_TEMP%\deps-check.log") else (echo TSC=missing>> "%RUNNER_TEMP%\deps-check.log")
+          type "%RUNNER_TEMP%\deps-check.log"
           if not "%RC%"=="0" exit /b %RC%
+
+      # 把依赖状态写进 notice annotation，没有 token 也能读到
+      - name: Report dependency state
+        if: always()
+        shell: pwsh
+        run: |
+          foreach ($name in @('deps-check.log', 'npm-ci.log')) {
+            $p = Join-Path $env:RUNNER_TEMP $name
+            if (Test-Path $p) {
+              $lines = Get-Content $p -Tail 12
+              $msg = (($lines -join "`n") -replace '%', '%25' -replace "`r", '').Replace("`n", '%0A')
+              Write-Host "::notice title=$name::$msg"
+            }
+          }
 
       # 把 npm 报错写进 check run annotation，这样没有 token 也能通过 API 读到失败原因
       - name: Report npm ci failure
@@ -91,7 +108,12 @@ jobs:
         shell: cmd
         continue-on-error: true
         run: |
-          npm run typecheck > "%RUNNER_TEMP%\typecheck.log" 2>&1
+          if exist node_modules\typescript\bin\tsc (
+            node node_modules\typescript\bin\tsc --noEmit > "%RUNNER_TEMP%\typecheck.log" 2>&1
+          ) else (
+            echo tsc not installed > "%RUNNER_TEMP%\typecheck.log"
+            npm ls typescript --depth=0 >> "%RUNNER_TEMP%\typecheck.log" 2>&1
+          )
           set RC=%ERRORLEVEL%
           type "%RUNNER_TEMP%\typecheck.log"
           if not "%RC%"=="0" exit /b %RC%
