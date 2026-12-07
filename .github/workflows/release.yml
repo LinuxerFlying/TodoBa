@@ -52,25 +52,39 @@ jobs:
 
       # 仓库的 .npmrc 指向 npmmirror（国内加速），GitHub runner 在境外，直连镜像
       # 经常超时/403，所以 CI 里统一换回官方源，并把 lockfile 里的 resolved 地址一起改掉。
-      - name: Install dependencies
+      - name: Rewrite lockfile registry
         shell: pwsh
+        run: |
+          $lock = Get-Content package-lock.json -Raw
+          $lock = $lock.Replace('https://registry.npmmirror.com/', 'https://registry.npmjs.org/')
+          [System.IO.File]::WriteAllText((Join-Path $PWD 'package-lock.json'), $lock, (New-Object System.Text.UTF8Encoding($false)))
+
+      - name: Install dependencies
+        id: deps
+        shell: cmd
+        continue-on-error: true
         env:
           ELECTRON_MIRROR: https://github.com/electron/electron/releases/download/
           ELECTRON_BUILDER_BINARIES_MIRROR: https://github.com/electron-userland/electron-builder-binaries/releases/download/
         run: |
           node -v
           npm -v
-          $lock = Get-Content package-lock.json -Raw
-          $lock = $lock.Replace('https://registry.npmmirror.com/', 'https://registry.npmjs.org/')
-          Set-Content package-lock.json -Value $lock -NoNewline
-          for ($i = 1; $i -le 2; $i++) {
-            Write-Host "npm ci (attempt $i)"
-            npm ci --registry=https://registry.npmjs.org/ --no-audit --no-fund
-            if ($LASTEXITCODE -eq 0) { break }
-            if ($i -eq 2) { throw "npm ci failed after 2 attempts" }
-            Write-Host "npm ci failed, retrying in 15s..."
-            Start-Sleep -Seconds 15
-          }
+          npm config get registry
+          npm ci --registry=https://registry.npmjs.org/ --no-audit --no-fund > "%RUNNER_TEMP%\npm-ci.log" 2>&1
+          set RC=%ERRORLEVEL%
+          type "%RUNNER_TEMP%\npm-ci.log"
+          if not "%RC%"=="0" exit /b %RC%
+
+      # 把 npm 报错写进 check run annotation，这样没有 token 也能通过 API 读到失败原因
+      - name: Report npm ci failure
+        if: steps.deps.outcome == 'failure'
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP 'npm-ci.log'
+          $lines = if (Test-Path $log) { Get-Content $log -Tail 40 } else { @('npm-ci.log missing') }
+          $msg = (($lines -join "`n") -replace '%', '%25' -replace "`r", '').Replace("`n", '%0A')
+          Write-Host "::error title=npm ci failed::$msg"
+          exit 1
 
       - name: Typecheck
         run: npm run typecheck
@@ -101,4 +115,5 @@ jobs:
             release/*.exe
             release/*.blockmap
             release/latest.yml
+            ${{ runner.temp }}/npm-ci.log
           if-no-files-found: warn
