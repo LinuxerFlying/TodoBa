@@ -78,19 +78,20 @@ jobs:
           type "%RUNNER_TEMP%\deps-check.log"
           if not "%RC%"=="0" exit /b %RC%
 
-      # 把依赖状态写进 notice annotation，没有 token 也能读到
+      # 把依赖状态写进 warning annotation，没有 token 也能通过 API 读到
       - name: Report dependency state
         if: always()
         shell: pwsh
         run: |
-          foreach ($name in @('deps-check.log', 'npm-ci.log')) {
-            $p = Join-Path $env:RUNNER_TEMP $name
-            if (Test-Path $p) {
-              $lines = Get-Content $p -Tail 12
-              $msg = (($lines -join "`n") -replace '%', '%25' -replace "`r", '').Replace("`n", '%0A')
-              Write-Host "::notice title=$name::$msg"
-            }
-          }
+          $deps = Join-Path $env:RUNNER_TEMP 'deps-check.log'
+          $ciLog = Join-Path $env:RUNNER_TEMP 'npm-ci.log'
+          $nm = Join-Path $PWD 'node_modules'
+          $count = if (Test-Path $nm) { (Get-ChildItem $nm -Force | Measure-Object).Count } else { -1 }
+          $report = @("node_modules entries: $count")
+          if (Test-Path $deps) { $report += (Get-Content $deps) }
+          if (Test-Path $ciLog) { $report += '--- npm ci log ---'; $report += (Get-Content $ciLog) }
+          $msg = (($report -join "`n") -replace '%', '%25' -replace "`r", '').Replace("`n", '%0A')
+          Write-Host "::warning title=dependency state::$msg"
 
       # 把 npm 报错写进 check run annotation，这样没有 token 也能通过 API 读到失败原因
       - name: Report npm ci failure
