@@ -89,7 +89,7 @@ electron-builder 配置嵌在 `package.json` 的 `"build"` 字段，`signAndEdit
 ### Renderer (`src/`)
 
 - `App.tsx` — 启动流程：`useAuthStore.init()` 先决定登录/设置/解锁 → 解锁后才 `useSettingsStore.init()` → `useTodoStore.loadAll()` → 订阅 `vault:changed` 增量更新；未解锁（`phase !== 'ready'`）时渲染 `LoginScreen`，提醒弹窗/托盘打开/快捷键全部跳过
-- `components/auth/` — LoginScreen：设置账号（用户名 + 密码 + 确认）与登录两态，登录页显示用户名与上次登录时间，底部「忘记密码？重置账号」清空本地凭据回设置态（`window.confirm` 确认）
+- `components/auth/` — LoginScreen：无标题栏，整窗只保留居中登录卡片（400×560 登录窗内），右上角「退出」按钮直接结束进程（`app:quit`），登录卡显示用户名与上次登录时间，底部「忘记密码？重置账号」清空本地凭据回设置态（`window.confirm` 确认）；登录页/标题栏 logo 用 `src/assets/icon.png`（绿勾图标）
 - `components/layout/` — AppLayout 三栏外壳、Sidebar、TitleBar、SearchBar、TagList
 - `components/kanban/` — KanbanBoard（DndContext）、QuadrantColumn（useDroppable）、TodoCard（useDraggable）
 - `components/editor/` — TodoEditor、MetadataForm、MarkdownEditor（双栏 编辑/分栏/预览 + 500ms 防抖自动保存）、HistoryModal
@@ -174,7 +174,7 @@ Markdown 正文……
 10. **frameless 窗口**：TitleBar 自己画 `-webkit-app-region: drag`，按钮区域 `no-drag`，最小化/最大化/关闭走 `window:*` IPC
 11. **提醒调度**（`services/reminders.ts`）：30s tick 兜底 + `scheduleNext` 到点精确定时器（误差 ~1s，0.7.1 起）；`lastNotifiedAt` 防重复通知，`snoozedUntil` 优先于 `remind`；启动宽限 15 分钟、休眠恢复宽限 12 小时，超出的只留在托盘列表不弹通知
 12. **提醒运行态与 Markdown 分离**：`remind` 进 frontmatter，`lastNotifiedAt`/`snoozedUntil` 进 `todoba-reminders.json`；换 vault 会清空运行态
-13. **托盘即提醒中心**：`tray.ts` 右键动态菜单按「待处理/稍后提醒/今天」分组，操作直接改 Markdown（`completeReminder`/`clearReminder` 会 `broadcast` 让渲染端刷新）；单击托盘图标打开窗口，双击打开应用内提醒中心弹窗（`reminder:open-center` → `ReminderCenter`）；图标 `resources/tray.png`（有到期换 `tray-alert.png`），打包时随 `files` 进 asar
+13. **托盘即提醒中心**：`tray.ts` 右键动态菜单按「待处理/稍后提醒/今天」分组，操作直接改 Markdown（`completeReminder`/`clearReminder` 会 `broadcast` 让渲染端刷新）；单击托盘图标打开窗口，双击打开应用内提醒中心弹窗（`reminder:open-center` → `ReminderCenter`）；图标 `resources/tray.png`（有到期换 `tray-alert.png`），打包时随 `files` 进 asar。**应用图标**：`resources/icon.png`（256×256 绿勾，与托盘一致）+ `resources/icon.ico`（多尺寸），`package.json` `build.win.icon` 指向 ico；渲染端 logo 用 `src/assets/icon.png`（是 resources/icon.png 的副本）
 14. **通知双通道**：窗口失焦时发系统通知（点击打开对应事项）；窗口聚焦时由渲染端弹 in-app toast，避免重复打扰
 15. **自启与单实例**：`app.requestSingleInstanceLock()` 防止自启 + 手动启动出现两个托盘；自启用 `setLoginItemSettings({ args: ['--hidden'] })`，仅打包版可用；`--hidden` 启动时不显示窗口，只留托盘
 

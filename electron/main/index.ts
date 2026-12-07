@@ -76,6 +76,11 @@ let hintNotification: Notification | null = null;
 
 ipcMain.handle('ping', () => 'pong from TodoBa main process');
 ipcMain.handle('app:version', () => app.getVersion());
+ipcMain.handle('app:quit', () => {
+  // 登录页「退出」= 直接结束进程，不走关闭到托盘
+  setQuitting(true);
+  app.quit();
+});
 
 ipcMain.handle('window:minimize', () => {
   BrowserWindow.getFocusedWindow()?.minimize();

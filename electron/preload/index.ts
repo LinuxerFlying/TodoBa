@@ -68,7 +68,8 @@ const api = {
   app: {
     getAutoLaunch: () => ipcRenderer.invoke('app:getAutoLaunch'),
     setAutoLaunch: (enabled: boolean) =>
-      ipcRenderer.invoke('app:setAutoLaunch', { enabled })
+      ipcRenderer.invoke('app:setAutoLaunch', { enabled }),
+    quit: () => ipcRenderer.invoke('app:quit')
   },
   assets: {
     import: () => ipcRenderer.invoke('assets:import')

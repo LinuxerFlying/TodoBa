@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { TitleBar } from '../layout/TitleBar';
 import { Button } from '../ui/Button';
 import { useAuthStore } from '../../store/useAuthStore';
+import appIcon from '../../assets/icon.png';
 
 function formatLastLogin(iso: string | null): string {
   if (!iso) return '';
@@ -68,20 +68,26 @@ export function LoginScreen() {
 
   const shownError = localError || error;
 
+  // 登录窗右上角的「退出」直接结束进程（不走关闭到托盘）
+  const handleExit = () => {
+    window.api.app.quit();
+  };
+
   return (
-    <div className="app-shell">
-      <TitleBar showEditorToggle={false} />
-      <div className="login-screen">
-        <form className="login-card" onSubmit={submit}>
-          <div className="login-brand">
-            <span className="login-logo">✓</span>
-            <div className="login-brand-text">
-              <div className="login-title">TodoBa</div>
-              <div className="login-subtitle">
-                {checking ? '正在读取本地账号…' : isSetup ? '设置本地账号' : '欢迎回来'}
-              </div>
+    <div className="login-screen">
+      <button type="button" className="login-exit" title="退出 TodoBa" onClick={handleExit}>
+        ✕
+      </button>
+      <form className="login-card" onSubmit={submit}>
+        <div className="login-brand">
+          <img className="login-logo" src={appIcon} alt="" />
+          <div className="login-brand-text">
+            <div className="login-title">TodoBa</div>
+            <div className="login-subtitle">
+              {checking ? '正在读取本地账号…' : isSetup ? '设置本地账号' : '欢迎回来'}
             </div>
           </div>
+        </div>
 
           {!checking && (
             <>
@@ -154,7 +160,6 @@ export function LoginScreen() {
             </>
           )}
         </form>
-      </div>
     </div>
   );
 }

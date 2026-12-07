@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { cx } from '../../lib/classnames';
 import { useUiStore } from '../../store/useUiStore';
+import appIcon from '../../assets/icon.png';
 
 export function TitleBar({ showEditorToggle = true }: { showEditorToggle?: boolean }) {
   const [maximized, setMaximized] = useState(false);
@@ -22,7 +23,7 @@ export function TitleBar({ showEditorToggle = true }: { showEditorToggle?: boole
     <div className="titlebar">
       <div className="titlebar-drag" />
       <div className="titlebar-brand">
-        <span className="titlebar-logo">✓</span>
+        <img className="titlebar-logo" src={appIcon} alt="" />
         <span className="titlebar-name">TodoBa</span>
         <span className="titlebar-version">{version}</span>
       </div>
