@@ -7,6 +7,7 @@ import './styles/sidebar.css';
 import './styles/kanban.css';
 import './styles/editor.css';
 import './styles/datepicker.css';
+import './styles/reminders.css';
 import './styles/list.css';
 import './styles/sync.css';
 import './styles/context-menu.css';

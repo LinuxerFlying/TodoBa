@@ -23,6 +23,10 @@ interface Props {
   onChange: (value: string | undefined) => void;
   placeholder?: string;
   disabled?: boolean;
+  /** datetime returns `yyyy-MM-ddTHH:mm` (local wall clock). */
+  mode?: 'date' | 'datetime';
+  /** Fallback time for datetime mode when no time was picked. */
+  defaultTime?: string;
 }
 
 const WEEK_DAYS = ['日', '一', '二', '三', '四', '五', '六'];
@@ -36,13 +40,24 @@ function toDate(iso?: string): Date | undefined {
   }
 }
 
-function toISO(d: Date): string {
-  return format(d, 'yyyy-MM-dd');
+function toISO(d: Date, mode: 'date' | 'datetime' = 'date'): string {
+  return format(d, mode === 'datetime' ? "yyyy-MM-dd'T'HH:mm" : 'yyyy-MM-dd');
 }
 
-export function DatePicker({ value, onChange, placeholder = '选择日期', disabled }: Props) {
+export function DatePicker({
+  value,
+  onChange,
+  placeholder = '选择日期',
+  disabled,
+  mode = 'date',
+  defaultTime = '09:00'
+}: Props) {
   const [open, setOpen] = useState(false);
   const [viewMonth, setViewMonth] = useState(() => startOfMonth(toDate(value) ?? new Date()));
+  const [timeDraft, setTimeDraft] = useState(() => {
+    const d = toDate(value);
+    return d && value?.includes('T') ? format(d, 'HH:mm') : defaultTime;
+  });
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   const [coords, setCoords] = useState<{ top: number; left: number } | null>(null);
@@ -53,6 +68,16 @@ export function DatePicker({ value, onChange, placeholder = '选择日期', disa
   useEffect(() => {
     if (open) setViewMonth(startOfMonth(selected ?? new Date()));
   }, [open, selected]);
+
+  useEffect(() => {
+    if (mode !== 'datetime' || !value) return;
+    const d = toDate(value);
+    if (d && value.includes('T')) setTimeDraft(format(d, 'HH:mm'));
+  }, [value, mode]);
+
+  useEffect(() => {
+    if (mode === 'datetime' && !value) setTimeDraft(defaultTime);
+  }, [defaultTime, mode, value]);
 
   useLayoutEffect(() => {
     if (!open || !triggerRef.current) return;
@@ -98,9 +123,26 @@ export function DatePicker({ value, onChange, placeholder = '选择日期', disa
   }, [viewMonth]);
 
   const pick = (d: Date) => {
-    onChange(toISO(d));
+    if (mode === 'datetime') {
+      const [h, m] = (timeDraft || defaultTime).split(':').map((x) => parseInt(x, 10));
+      const next = new Date(d);
+      next.setHours(Number.isNaN(h) ? 9 : h, Number.isNaN(m) ? 0 : m, 0, 0);
+      onChange(toISO(next, 'datetime'));
+    } else {
+      onChange(toISO(d, 'date'));
+    }
     setOpen(false);
     triggerRef.current?.focus();
+  };
+
+  const changeTime = (next: string) => {
+    setTimeDraft(next);
+    if (mode !== 'datetime' || !selected) return;
+    const [h, m] = next.split(':').map((x) => parseInt(x, 10));
+    if (Number.isNaN(h) || Number.isNaN(m)) return;
+    const date = new Date(selected);
+    date.setHours(h, m, 0, 0);
+    onChange(toISO(date, 'datetime'));
   };
 
   const clear = () => {
@@ -111,7 +153,9 @@ export function DatePicker({ value, onChange, placeholder = '选择日期', disa
 
   const goToday = () => pick(today);
 
-  const display = selected ? format(selected, 'yyyy-MM-dd') : '';
+  const display = selected
+    ? format(selected, mode === 'datetime' ? 'yyyy-MM-dd HH:mm' : 'yyyy-MM-dd')
+    : '';
 
   return (
     <>
@@ -124,7 +168,9 @@ export function DatePicker({ value, onChange, placeholder = '选择日期', disa
         aria-haspopup="dialog"
         aria-expanded={open}
       >
-        <span className="datepicker-icon" aria-hidden>📅</span>
+        <span className="datepicker-icon" aria-hidden>
+          {mode === 'datetime' ? '🔔' : '📅'}
+        </span>
         <span className="datepicker-value">{display || placeholder}</span>
         {selected && !disabled && (
           <span
@@ -150,7 +196,7 @@ export function DatePicker({ value, onChange, placeholder = '选择日期', disa
             className="datepicker-popover"
             style={{ top: coords.top, left: coords.left }}
             role="dialog"
-            aria-label="选择截止日期"
+            aria-label={mode === 'datetime' ? '选择提醒时间' : '选择截止日期'}
           >
             <div className="datepicker-header">
               <button
@@ -214,12 +260,25 @@ export function DatePicker({ value, onChange, placeholder = '选择日期', disa
             </div>
 
             <div className="datepicker-footer">
-              <button type="button" className="datepicker-footer-btn" onClick={goToday}>
-                今天
-              </button>
-              <button type="button" className="datepicker-footer-btn" onClick={clear}>
-                清除
-              </button>
+              {mode === 'datetime' && (
+                <label className="datepicker-time">
+                  <span>时间</span>
+                  <input
+                    type="time"
+                    value={timeDraft}
+                    onClick={(e) => e.stopPropagation()}
+                    onChange={(e) => changeTime(e.target.value)}
+                  />
+                </label>
+              )}
+              <div className="datepicker-footer-actions">
+                <button type="button" className="datepicker-footer-btn" onClick={goToday}>
+                  今天
+                </button>
+                <button type="button" className="datepicker-footer-btn" onClick={clear}>
+                  清除
+                </button>
+              </div>
             </div>
           </div>,
           document.body

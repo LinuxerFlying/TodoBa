@@ -3,7 +3,7 @@ import { CSS } from '@dnd-kit/utilities';
 import type { Todo } from '../../types/todo';
 import { STATUS_LABELS } from '../../types/todo';
 import { cx } from '../../lib/classnames';
-import { formatDate, isOverdue } from '../../lib/date';
+import { formatDate, formatReminder, isOverdue, isReminderDue } from '../../lib/date';
 
 interface Props {
   todo: Todo;
@@ -37,6 +37,10 @@ export function TodoCard({ todo, selected, onClick, onDoubleClick, onContextMenu
     : undefined;
 
   const overdue = isOverdue(todo.due, todo.status);
+  const remindDue =
+    !!todo.remind &&
+    isReminderDue(todo.remind) &&
+    (todo.status === 'todo' || todo.status === 'in-progress');
 
   return (
     <div
@@ -72,6 +76,14 @@ export function TodoCard({ todo, selected, onClick, onDoubleClick, onContextMenu
         {todo.due && (
           <span className={cx('todo-meta-item', overdue && 'overdue')}>
             📅 {formatDate(todo.due)}
+          </span>
+        )}
+        {todo.remind && (
+          <span
+            className={cx('todo-meta-item', remindDue && 'overdue')}
+            title={`提醒：${formatReminder(todo.remind)}`}
+          >
+            🔔 {formatReminder(todo.remind)}
           </span>
         )}
       </div>

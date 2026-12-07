@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**TodoBa** — 印象笔记风格的本地 Markdown 待办管理桌面应用。Electron + React 18 + TypeScript + Vite，数据以 Markdown 文件形式存储在用户本地 vault 目录，支持艾森豪威尔四象限看板、版本历史、多主题切换。
+**TodoBa** — 印象笔记风格的本地 Markdown 待办管理桌面应用。Electron + React 18 + TypeScript + Vite，数据以 Markdown 文件形式存储在用户本地 vault 目录，支持艾森豪威尔四象限看板、版本历史、多主题切换、单次定时提醒与托盘常驻。
 
 应用名 `TodoBa`，应用 ID `com.todoba.app`，默认 vault 路径 `~/Documents/TodoBa/`，默认主题 `evernote`。
 
@@ -20,7 +20,7 @@ npm run typecheck    # tsc --noEmit 类型检查（唯一的代码质量工具�
 ```
 
 打包产物输出到 `release/`：
-- `release/TodoBa Setup 1.0.0.exe` — NSIS 安装程序
+- `release/TodoBa-Setup-0.7.0.exe` — NSIS 安装程序
 - `release/win-unpacked/TodoBa.exe` — 便携版（免安装直接运行）
 
 构建前如果 `release/win-unpacked/TodoBa.exe` 正在运行需先关掉，否则无法覆盖（`taskkill //F //IM TodoBa.exe`）。
@@ -47,14 +47,21 @@ electron-builder 配置嵌在 `package.json` 的 `"build"` 字段，`signAndEdit
 
 ### Main 进程 (`electron/main/`)
 
-- `index.ts` — 应用入口：创建无边框 BrowserWindow（`frame: false`, `titleBarStyle: 'hidden'`，1280×820，min 960×640），注册所有 IPC handler，启动 chokidar 监听 vault
-- `ipc/todos.ts` — **核心**：Markdown 文件 CRUD、frontmatter 解析/序列化、原子写入、版本快照、回滚
-- `ipc/settings.ts` — electron-store 包装，key：`theme`、`vaultPath`，store 文件名 `todoba-settings.json`
-- `services/markdown-parser.ts` — gray-matter 解析；所有字段都有 clamp/coerce 兜底（非法 quadrant→q2，非法 status→todo，非法 progress→0；缺 created/updated 用文件 mtime）
+- `index.ts` — 应用入口：创建无边框 BrowserWindow（`frame: false`, `titleBarStyle: 'hidden'`，1280×820，min 960×640），注册所有 IPC handler，启动 chokidar 监听 vault；单实例锁、`--hidden` 启动（自启用）、`app.setAppUserModelId('com.todoba.app')`、关闭到托盘、初始化提醒调度与托盘
+- `ipc/todos.ts` — **核心**：Markdown 文件 CRUD、frontmatter 解析/序列化、原子写入、版本快照、回滚（写盘逻辑集中在 `services/todo-files.ts`）
+- `ipc/settings.ts` — electron-store 包装，key：`theme`、`vaultPath`、`reminderEnabled`、`reminderSound`、`reminderDefaultTime`、`closeToTray`、`reminderPausedUntil`，store 文件名 `todoba-settings.json`；提供 `onVaultChange` / `onReminderChange` 回调
+- `ipc/reminders.ts` — 提醒列表/稍后/完成/清除/测试通知、开机自启读写
+- `services/markdown-parser.ts` — gray-matter 解析；所有字段都有 clamp/coerce 兜底（非法 quadrant→q2，非法 status→todo，非法 progress→0；缺 created/updated 用文件 mtime；`remind` 兼容 js-yaml 解析出的 Date）
 - `services/markdown-writer.ts` — **原子写入**：先写 `{id}.md.tmp` 再 `fs.rename`，防崩溃损坏
-- `services/file-watcher.ts` — chokidar 封装，含 `justWrote` Set 自写防抖（800ms TTL），忽略 `.history/` 等点目录
+- `services/file-watcher.ts` — chokidar 封装，含 `justWrote` Set 自写防抖（800ms TTL）；chokidar v4 不支持 glob，改为监听 vault 目录本身（`depth: 0`），在 handler 里过滤 `.md`（`.history/` 等子目录因此不会被监听）
 - `services/history.ts` — 版本管理：每次更新前把旧内容快照到 `.history/{id}/{timestamp}.md`，每 todo 保留 50 版本
 - `services/id.ts` — nanoid(8) 生成短 ID
+- `services/todo-files.ts` — 统一的 list/read/create/update/delete/batchUpdate；写盘后 `markWrote` + `emitTodoChanged`，托盘操作可 `broadcast` 到渲染端
+- `services/todo-events.ts` — 进程内事件总线（`changed` / `deleted` / `reload`），提醒调度器和托盘监听它，避免轮询
+- `services/reminders.ts` — 提醒调度：30s tick、内存缓存、`todoba-reminders.json` 运行态（`remindAt` / `lastNotifiedAt` / `snoozedUntil`）、系统通知、暂停、启动 15 分钟 / 恢复 12 小时宽限
+- `services/tray.ts` — 托盘图标与右键提醒中心（分组菜单、稍后/完成/清除/打开、暂停、关闭到托盘、开机自启、退出）
+- `services/auto-launch.ts` — `app.setLoginItemSettings` 包装，仅打包版可用
+- `services/window-manager.ts` — 主窗口引用、显示/隐藏、退出标记、向渲染端发送消息（含窗口重建时等待加载）
 
 ### Preload (`electron/preload/index.ts`)
 
@@ -64,6 +71,8 @@ electron-builder 配置嵌在 `package.json` 的 `"build"` 字段，`signAndEdit
 - `todos`：`list / read / create / update / delete / batchUpdate / versions / readVersion / rollback / onChange`
 - `settings`：`get / set`
 - `vault`：`pick / scan`
+- `reminders`：`list / test / snooze / complete / clear / onFired / onOpen`
+- `app`：`getAutoLaunch / setAutoLaunch`
 - `window`：`minimize / maximize / close / isMaximized`（自定义标题栏用）
 
 ### Renderer (`src/`)
@@ -73,20 +82,21 @@ electron-builder 配置嵌在 `package.json` 的 `"build"` 字段，`signAndEdit
 - `components/kanban/` — KanbanBoard（DndContext）、QuadrantColumn（useDroppable）、TodoCard（useDraggable）
 - `components/editor/` — TodoEditor、MetadataForm、MarkdownEditor（双栏 编辑/分栏/预览 + 500ms 防抖自动保存）、HistoryModal
 - `components/list/` — TodoListView（扁平表格）
-- `components/settings/` — ThemeSelector、VaultPathSetting
-- `components/ui/` — Button/Input/Select/Badge/Modal 基础组件
+- `components/settings/` — ThemeSelector、VaultPathSetting、ReminderSetting
+- `components/ui/` — Button/Input/Select/Badge/Modal/DatePicker（`mode="datetime"` 支持提醒时间）
 
 ## IPC 约定
 
 - Channel 命名：`domain:action`（如 `todos:update`、`settings:get`）
 - 单向推送：`vault:changed`（main → renderer），payload `{type: 'add'|'change'|'unlink', id: string}`
+- 提醒推送：`reminder:fired`（批量到点提醒）、`reminder:open`（从通知/托盘打开某条）
 - 所有 R→M 调用用 `ipcRenderer.invoke` + `ipcMain.handle`
 
 ## State Management（Zustand 三个 store）
 
 - **useTodoStore** — `todos: Record<id, Todo>`、`selectedId`；`update`/`remove`/`create` 均为乐观更新（先改 Zustand 再发 IPC，IPC 返回后以服务端为准覆盖，主要用于拿到正确的 updated 时间戳）
-- **useSettingsStore** — `theme`/`vaultPath`；`setTheme` 立即写 `document.documentElement.dataset.theme` 再持久化
-- **useUiStore** — `view`（kanban/list）、`searchQuery`、`activeTag`、`showArchived`、`sidebarOpen`，纯同步
+- **useSettingsStore** — `theme`/`vaultPath`/`reminderEnabled`/`reminderSound`/`reminderDefaultTime`/`closeToTray`；`init()` 在启动和窗口重新获得焦点时重读（托盘里改的设置也能同步到侧边栏）；`setTheme` 立即写 `document.documentElement.dataset.theme` 再持久化
+- **useUiStore** — `view`（kanban/list）、`searchQuery`、`activeTag`、`showArchived`、`sidebarOpen`、`editorOpen`，纯同步
 
 **Todo 类型**（`src/types/todo.ts` 和 `electron/main/types/todo.ts` 两边重复，小项目不抽 shared 包）：
 
@@ -97,7 +107,8 @@ type Priority = 'low'|'medium'|'high'|'critical';
 interface Todo {
   id: string; title: string; quadrant: Quadrant; status: Status; priority: Priority;
   progress: number; // 0-100
-  due?: string; created: string; updated: string; // ISO datetime / YYYY-MM-DD
+  due?: string; remind?: string; // due: YYYY-MM-DD; remind: 本地 yyyy-MM-ddTHH:mm
+  created: string; updated: string; // ISO datetime / YYYY-MM-DD
   tags: string[]; body: string; // markdown
 }
 ```
@@ -115,6 +126,7 @@ status: in-progress
 priority: high
 progress: 40
 due: 2026-07-28
+remind: 2026-07-28T09:00
 created: 2026-07-25T09:14:00+08:00
 updated: 2026-07-25T14:02:00+08:00
 tags: [work, reporting]
@@ -124,8 +136,9 @@ Markdown 正文……
 ```
 
 - 标题**只存 frontmatter**，正文不写 H1，单一数据源
+- `remind` 为本地墙钟时间、**不带时区**（单次提醒）；运行时通知状态不进 Markdown，存 `todoba-reminders.json`
 - 版本历史在 `{vaultPath}/.history/{id}/`，文件名 `{ISO-timestamp-with-dashes}.md`
-- `.history/` 在 `.gitignore`，且 chokidar 通过正则 `ignored` 忽略，不会触发 vault 事件
+- `.history/` 在 `.gitignore`，且 chokidar 只监听 vault 顶层（`depth: 0`），不会触发 vault 事件
 
 ## Theming（CSS 变量）
 
@@ -147,6 +160,11 @@ Markdown 正文……
 8. **删除撤销**：乐观删除 + 5 秒 toast 内含撤销按钮，撤销走 `todos:create` 保留原 id 重建
 9. **拖放**：@dnd-kit/core，PointerSensor 5px 激活距离（避免点击被识别为拖放），closestCorners 碰撞检测，DragOverlay 显示带阴影的卡片克隆
 10. **frameless 窗口**：TitleBar 自己画 `-webkit-app-region: drag`，按钮区域 `no-drag`，最小化/最大化/关闭走 `window:*` IPC
+11. **提醒调度**（`services/reminders.ts`）：30s tick + 内存缓存；`lastNotifiedAt` 防重复通知，`snoozedUntil` 优先于 `remind`；启动宽限 15 分钟、休眠恢复宽限 12 小时，超出的只留在托盘列表不弹通知
+12. **提醒运行态与 Markdown 分离**：`remind` 进 frontmatter，`lastNotifiedAt`/`snoozedUntil` 进 `todoba-reminders.json`；换 vault 会清空运行态
+13. **托盘即提醒中心**：`tray.ts` 右键动态菜单按「待处理/稍后提醒/今天」分组，操作直接改 Markdown（`completeReminder`/`clearReminder` 会 `broadcast` 让渲染端刷新）；图标 `resources/tray.png`（有到期换 `tray-alert.png`），打包时随 `files` 进 asar
+14. **通知双通道**：窗口失焦时发系统通知（点击打开对应事项）；窗口聚焦时由渲染端弹 in-app toast，避免重复打扰
+15. **自启与单实例**：`app.requestSingleInstanceLock()` 防止自启 + 手动启动出现两个托盘；自启用 `setLoginItemSettings({ args: ['--hidden'] })`，仅打包版可用；`--hidden` 启动时不显示窗口，只留托盘
 
 ## 没有的东西
 

@@ -4,7 +4,7 @@ import { useUiStore, type SortField } from '../../store/useUiStore';
 import { QUADRANT_LABELS, STATUS_LABELS, PRIORITY_LABELS } from '../../types/todo';
 import type { Todo } from '../../types/todo';
 import { cx } from '../../lib/classnames';
-import { formatDate, isOverdue } from '../../lib/date';
+import { formatDate, formatReminder, isOverdue, isReminderDue } from '../../lib/date';
 import { compareTodos, hasActiveFilters, matchesListFilters } from '../../lib/sort';
 import { ListToolbar } from './ListToolbar';
 import { useContextMenu } from '../ui/ContextMenu';
@@ -149,6 +149,10 @@ export function TodoListView() {
           <tbody>
             {list.map((t) => {
               const overdue = isOverdue(t.due, t.status);
+              const remindDue =
+                !!t.remind &&
+                isReminderDue(t.remind) &&
+                (t.status === 'todo' || t.status === 'in-progress');
               return (
                 <tr
                   key={t.id}
@@ -161,6 +165,14 @@ export function TodoListView() {
                     <span className={cx('list-title', t.status === 'done' && 'done')}>
                       {t.title}
                     </span>
+                    {t.remind && (
+                      <span
+                        className={cx('list-remind', remindDue && 'overdue')}
+                        title={`提醒：${formatReminder(t.remind)}`}
+                      >
+                        🔔 {formatReminder(t.remind)}
+                      </span>
+                    )}
                     {t.tags.length > 0 && (
                       <span style={{ marginLeft: 6 }}>
                         {t.tags.map((tg) => (

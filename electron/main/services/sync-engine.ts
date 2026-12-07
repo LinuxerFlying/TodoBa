@@ -6,6 +6,7 @@ import type { Dirent } from 'node:fs';
 import { WebDAVClient } from './webdav-client';
 import { saveVersion } from './history';
 import { vaultWatcher } from './file-watcher';
+import { emitTodoReloaded } from './todo-events';
 import { getSettings } from '../ipc/settings';
 import { decryptBuffer, encryptBuffer } from './crypto-vault';
 import {
@@ -335,7 +336,10 @@ class SyncEngine {
         lastSyncAt: new Date().toISOString(),
         lastDirection: direction
       });
-      if (direction === 'pull') broadcast('sync:pulled', { at: Date.now() });
+      if (direction === 'pull') {
+        broadcast('sync:pulled', { at: Date.now() });
+        emitTodoReloaded();
+      }
     } catch (e) {
       result.error = e instanceof Error ? e.message : String(e);
       this.progress({ phase: 'error', done: 0, total: 0, message: result.error, direction });

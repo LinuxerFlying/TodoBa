@@ -14,14 +14,19 @@ export class VaultWatcher {
   start(dir: string) {
     this.stop();
     this.paused = false;
-    this.watcher = chokidar.watch(path.join(dir, '*.md'), {
+    // chokidar v4 dropped glob support, so watch the vault directory itself and
+    // filter Markdown files in the handler instead of watching `${dir}/*.md`.
+    this.watcher = chokidar.watch(dir, {
       ignoreInitial: true,
       persistent: true,
-      ignored: [/[/\\]\.[^/\\]+[/\\]/], // ignore dot-directories like .history
+      depth: 0,
+      ignored: /\.tmp$/,
       awaitWriteFinish: { stabilityThreshold: 150, pollInterval: 50 }
     });
 
     const handler = (type: VaultChangeType) => (filePath: string) => {
+      if (!filePath.toLowerCase().endsWith('.md')) return;
+      if (path.resolve(path.dirname(filePath)) !== path.resolve(dir)) return;
       const id = path.basename(filePath, path.extname(filePath));
       if (this.justWrote.has(id)) return;
       if (this.paused) return;

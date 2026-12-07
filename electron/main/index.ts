@@ -1,4 +1,4 @@
-import { app, BrowserWindow, shell, ipcMain, protocol } from 'electron';
+import { app, BrowserWindow, shell, ipcMain, protocol, Notification } from 'electron';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { registerTodosIpc } from './ipc/todos';
@@ -6,9 +6,20 @@ import { registerSettingsIpc, getSettings } from './ipc/settings';
 import { registerAssetsIpc } from './ipc/assets';
 import { registerSyncIpc } from './ipc/sync';
 import { registerUpdaterIpc } from './ipc/updater';
+import { registerRemindersIpc } from './ipc/reminders';
 import { initUpdater } from './services/updater';
 import { syncEngine } from './services/sync-engine';
 import { vaultWatcher } from './services/file-watcher';
+import { startReminders, stopReminders, restartReminders, tickNow } from './services/reminders';
+import { createTray, destroyTray, isTrayReady } from './services/tray';
+import {
+  getMainWindow,
+  isQuitting,
+  setMainWindow,
+  setQuitting,
+  setWindowFactory,
+  showMainWindow
+} from './services/window-manager';
 import fsp from 'node:fs/promises';
 
 protocol.registerSchemesAsPrivileged([
@@ -37,7 +48,30 @@ process.env.VITE_PUBLIC = VITE_DEV_SERVER_URL
   ? path.join(process.env.APP_ROOT, 'src')
   : RENDERER_DIST;
 
+const START_HIDDEN = process.argv.includes('--hidden');
+
+if (process.platform === 'win32') {
+  app.setAppUserModelId('com.todoba.app');
+}
+
+// Only one instance may run: autostart + a manual launch would otherwise create
+// duplicate tray icons and duplicate reminders.
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (app.isReady()) {
+      showMainWindow();
+    } else {
+      void app.whenReady().then(() => showMainWindow());
+    }
+  });
+  boot();
+}
+
 let win: BrowserWindow | null = null;
+let trayHintShown = false;
+let hintNotification: Notification | null = null;
 
 ipcMain.handle('ping', () => 'pong from TodoBa main process');
 ipcMain.handle('app:version', () => app.getVersion());
@@ -57,11 +91,20 @@ ipcMain.handle('window:close', () => {
   BrowserWindow.getFocusedWindow()?.close();
 });
 
-registerSettingsIpc();
+registerSettingsIpc({
+  onVaultChange: (vaultPath) => {
+    vaultWatcher.start(vaultPath);
+    void restartReminders(vaultPath);
+  },
+  onReminderChange: () => {
+    void tickNow();
+  }
+});
 registerTodosIpc();
 registerAssetsIpc();
 registerSyncIpc();
 registerUpdaterIpc();
+registerRemindersIpc();
 
 async function ensureDefaultVault() {
   const { vaultPath } = getSettings();
@@ -118,7 +161,8 @@ function registerAssetProtocol() {
   console.log('[asset] protocol registered');
 }
 
-function createWindow() {
+function createWindow(forceShow = false): BrowserWindow {
+  const shouldShow = forceShow || !START_HIDDEN;
   win = new BrowserWindow({
     width: 1280,
     height: 820,
@@ -129,6 +173,7 @@ function createWindow() {
     titleBarStyle: 'hidden',
     titleBarOverlay: false,
     frame: false,
+    show: false,
     webPreferences: {
       preload: path.join(PRELOAD_DIST, 'index.js'),
       contextIsolation: true,
@@ -137,9 +182,17 @@ function createWindow() {
     }
   });
 
+  setMainWindow(win);
+
+  if (shouldShow) {
+    win.once('ready-to-show', () => {
+      win?.show();
+    });
+  }
+
   if (VITE_DEV_SERVER_URL) {
     win.loadURL(VITE_DEV_SERVER_URL);
-    win.webContents.openDevTools({ mode: 'detach' });
+    if (shouldShow) win.webContents.openDevTools({ mode: 'detach' });
   } else {
     win.loadFile(path.join(RENDERER_DIST, 'index.html'));
   }
@@ -153,18 +206,71 @@ function createWindow() {
     event.preventDefault();
     if (/^(https?:|mailto:)/i.test(url)) shell.openExternal(url);
   });
+
+  win.on('close', (event) => {
+    if (isQuitting()) return;
+    if (!getSettings().closeToTray || !isTrayReady()) return;
+
+    event.preventDefault();
+    win?.hide();
+
+    if (!trayHintShown) {
+      trayHintShown = true;
+      showTrayHint();
+    }
+  });
+
+  win.on('closed', () => {
+    win = null;
+    setMainWindow(null);
+  });
+
+  return win;
 }
 
-app.whenReady().then(async () => {
+function showTrayHint() {
+  if (!Notification.isSupported()) return;
+  try {
+    hintNotification = new Notification({
+      title: 'TodoBa 仍在运行',
+      body: '已最小化到托盘，提醒会继续生效。右键托盘图标可以退出。',
+      silent: true
+    });
+    hintNotification.on('close', () => {
+      hintNotification = null;
+    });
+    hintNotification.show();
+  } catch {
+    hintNotification = null;
+  }
+}
+
+setWindowFactory(() => createWindow(true));
+
+async function boot() {
+  await app.whenReady();
   const vaultPath = await ensureDefaultVault();
   registerAssetProtocol();
   vaultWatcher.start(vaultPath);
   syncEngine.refreshConfigState();
   createWindow();
+  createTray();
+  await startReminders(vaultPath);
   if (!VITE_DEV_SERVER_URL) initUpdater();
+}
+
+app.on('before-quit', () => {
+  setQuitting(true);
+});
+
+app.on('will-quit', () => {
+  stopReminders();
+  destroyTray();
+  vaultWatcher.stop();
 });
 
 app.on('window-all-closed', () => {
+  if (getSettings().closeToTray && isTrayReady()) return;
   vaultWatcher.stop();
   if (process.platform !== 'darwin') {
     app.quit();
@@ -173,5 +279,9 @@ app.on('window-all-closed', () => {
 });
 
 app.on('activate', () => {
-  if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  if (BrowserWindow.getAllWindows().length === 0) {
+    createWindow(true);
+    return;
+  }
+  if (!getMainWindow()?.isVisible()) showMainWindow();
 });

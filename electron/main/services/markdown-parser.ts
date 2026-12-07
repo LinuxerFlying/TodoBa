@@ -21,6 +21,24 @@ function clampProgress(n: unknown): number {
   if (Number.isNaN(v)) return 0;
   return Math.max(0, Math.min(100, Math.round(v)));
 }
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+/** js-yaml turns unquoted timestamps into Date objects; keep the literal wall clock. */
+function dateToLocalString(d: Date): string {
+  return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}T${pad2(
+    d.getUTCHours()
+  )}:${pad2(d.getUTCMinutes())}`;
+}
+
+function parseRemind(v: unknown): string | undefined {
+  if (v instanceof Date) {
+    return Number.isNaN(v.getTime()) ? undefined : dateToLocalString(v);
+  }
+  if (typeof v !== 'string' || !v.trim()) return undefined;
+  return Number.isNaN(new Date(v).getTime()) ? undefined : v;
+}
 function toStringArray(v: unknown): string[] {
   if (Array.isArray(v)) return v.filter((x): x is string => typeof x === 'string');
   if (typeof v === 'string' && v.trim()) return v.split(',').map((s) => s.trim()).filter(Boolean);
@@ -37,6 +55,7 @@ export function parseTodoFile(content: string, fallbackId?: string): Omit<Todo, 
     priority: clampPriority(data.priority),
     progress: clampProgress(data.progress),
     due: typeof data.due === 'string' && data.due ? data.due : undefined,
+    remind: parseRemind(data.remind),
     tags: toStringArray(data.tags),
     body: body.replace(/^\s+/, '').replace(/\s+$/, ''),
     created: typeof data.created === 'string' ? data.created : undefined,

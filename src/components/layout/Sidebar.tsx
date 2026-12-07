@@ -3,6 +3,7 @@ import { useUiStore } from '../../store/useUiStore';
 import { SearchBar } from './SearchBar';
 import { TagList } from './TagList';
 import { ThemeSelector } from '../settings/ThemeSelector';
+import { ReminderSetting } from '../settings/ReminderSetting';
 import { VaultPathSetting } from '../settings/VaultPathSetting';
 import { SyncSetting } from '../settings/SyncSetting';
 import { UpdateSetting } from '../settings/UpdateSetting';
@@ -58,6 +59,8 @@ export function Sidebar() {
           <TagList />
           <div className="sidebar-divider" />
           <ThemeSelector />
+          <div className="sidebar-divider" />
+          <ReminderSetting />
           <div className="sidebar-divider" />
           <VaultPathSetting />
           <div className="sidebar-divider" />

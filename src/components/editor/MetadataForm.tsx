@@ -3,6 +3,8 @@ import type { Todo, Quadrant, Status, Priority } from '../../types/todo';
 import { QUADRANT_LABELS, STATUS_LABELS, PRIORITY_LABELS, QUADRANT_ORDER } from '../../types/todo';
 import { ProgressSlider } from './ProgressSlider';
 import { DatePicker } from '../ui/DatePicker';
+import { dateAtTime, inMinutes, todayAt, tomorrowAt } from '../../lib/date';
+import { useSettingsStore } from '../../store/useSettingsStore';
 
 interface Props {
   todo: Todo;
@@ -11,6 +13,10 @@ interface Props {
 
 export function MetadataForm({ todo, onChange }: Props) {
   const [tagDraft, setTagDraft] = useState('');
+  const defaultRemindTime = useSettingsStore((s) => s.reminderDefaultTime);
+  const [defaultHour, defaultMinute] = defaultRemindTime
+    .split(':')
+    .map((x) => parseInt(x, 10));
 
   const addTag = (raw: string) => {
     const t = raw.trim();
@@ -78,6 +84,57 @@ export function MetadataForm({ todo, onChange }: Props) {
           onChange={(v) => onChange({ due: v })}
           placeholder="设置截止日期"
         />
+
+        <span className="editor-meta-label">提醒</span>
+        <div className="editor-remind">
+          <DatePicker
+            mode="datetime"
+            value={todo.remind}
+            onChange={(v) => onChange({ remind: v })}
+            placeholder="设置提醒时间"
+            defaultTime={defaultRemindTime}
+          />
+          <div className="remind-presets">
+            <button type="button" onClick={() => onChange({ remind: inMinutes(60) })}>
+              1 小时后
+            </button>
+            {new Date().getHours() < 18 && (
+              <button type="button" onClick={() => onChange({ remind: todayAt(18) })}>
+                今天 18:00
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() =>
+                onChange({
+                  remind: tomorrowAt(
+                    Number.isNaN(defaultHour) ? 9 : defaultHour,
+                    Number.isNaN(defaultMinute) ? 0 : defaultMinute
+                  )
+                })
+              }
+            >
+              明天 {defaultRemindTime}
+            </button>
+            {todo.due && !todo.remind && (
+              <button
+                type="button"
+                onClick={() =>
+                  onChange({
+                    remind: dateAtTime(
+                      todo.due!,
+                      Number.isNaN(defaultHour) ? 9 : defaultHour,
+                      Number.isNaN(defaultMinute) ? 0 : defaultMinute
+                    )
+                  })
+                }
+                title="在截止日当天提醒"
+              >
+                截止日 {defaultRemindTime}
+              </button>
+            )}
+          </div>
+        </div>
 
         <span className="editor-meta-label">标签</span>
         <div className="editor-tags">

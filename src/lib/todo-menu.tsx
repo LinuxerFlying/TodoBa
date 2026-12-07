@@ -2,6 +2,8 @@ import toast from 'react-hot-toast';
 import type { MenuItem } from '../components/ui/ContextMenu';
 import { useTodoStore } from '../store/useTodoStore';
 import { useUiStore } from '../store/useUiStore';
+import { useSettingsStore } from '../store/useSettingsStore';
+import { inMinutes, todayAt, tomorrowAt } from './date';
 import {
   QUADRANT_ORDER,
   QUADRANT_LABELS,
@@ -52,6 +54,8 @@ async function duplicateTodo(todo: Todo) {
     priority: todo.priority,
     progress: todo.status === 'done' ? 0 : todo.progress,
     due: todo.due,
+    remind:
+      todo.remind && Date.parse(todo.remind) > Date.now() ? todo.remind : undefined,
     tags: [...todo.tags],
     body: todo.body
   })) as Todo;
@@ -117,6 +121,12 @@ function quadrantSubmenu(todo: Todo): MenuItem {
 
 export function buildTodoMenuItems(todo: Todo): MenuItem[] {
   const isDone = todo.status === 'done';
+  const defaultTime = useSettingsStore.getState().reminderDefaultTime || '09:00';
+  const [dh, dm] = defaultTime.split(':').map((x) => parseInt(x, 10));
+  const defaultTomorrow = tomorrowAt(
+    Number.isNaN(dh) ? 9 : dh,
+    Number.isNaN(dm) ? 0 : dm
+  );
   return [
     {
       label: '编辑',
@@ -136,6 +146,36 @@ export function buildTodoMenuItems(todo: Todo): MenuItem[] {
     sep(),
     statusSubmenu(todo),
     quadrantSubmenu(todo),
+    {
+      label: '设置提醒',
+      icon: '🔔',
+      submenu: [
+        {
+          label: '1 小时后',
+          onClick: () => useTodoStore.getState().update(todo.id, { remind: inMinutes(60) })
+        },
+        // Only offer 18:00 while it is still ahead of us; otherwise the preset
+        // would create an already-due reminder.
+        ...(new Date().getHours() < 18
+          ? [
+              {
+                label: '今天 18:00',
+                onClick: () => useTodoStore.getState().update(todo.id, { remind: todayAt(18) })
+              }
+            ]
+          : []),
+        {
+          label: `明天 ${defaultTime}`,
+          onClick: () =>
+            useTodoStore.getState().update(todo.id, { remind: defaultTomorrow })
+        },
+        {
+          label: '清除提醒',
+          disabled: !todo.remind,
+          onClick: () => useTodoStore.getState().update(todo.id, { remind: undefined })
+        }
+      ]
+    },
     sep(),
     {
       label: '复制标题',

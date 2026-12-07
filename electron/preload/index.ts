@@ -32,6 +32,29 @@ const api = {
     pick: () => ipcRenderer.invoke('vault:pick'),
     scan: () => ipcRenderer.invoke('vault:scan')
   },
+  reminders: {
+    list: () => ipcRenderer.invoke('reminders:list'),
+    test: () => ipcRenderer.invoke('reminders:test'),
+    snooze: (id: string, until: string) =>
+      ipcRenderer.invoke('reminders:snooze', { id, until }),
+    complete: (id: string) => ipcRenderer.invoke('reminders:complete', { id }),
+    clear: (id: string) => ipcRenderer.invoke('reminders:clear', { id }),
+    onFired: (cb: (payload: unknown) => void) => {
+      const handler = (_e: unknown, payload: unknown) => cb(payload);
+      ipcRenderer.on('reminder:fired', handler);
+      return () => ipcRenderer.removeListener('reminder:fired', handler);
+    },
+    onOpen: (cb: (payload: unknown) => void) => {
+      const handler = (_e: unknown, payload: unknown) => cb(payload);
+      ipcRenderer.on('reminder:open', handler);
+      return () => ipcRenderer.removeListener('reminder:open', handler);
+    }
+  },
+  app: {
+    getAutoLaunch: () => ipcRenderer.invoke('app:getAutoLaunch'),
+    setAutoLaunch: (enabled: boolean) =>
+      ipcRenderer.invoke('app:setAutoLaunch', { enabled })
+  },
   assets: {
     import: () => ipcRenderer.invoke('assets:import')
   },

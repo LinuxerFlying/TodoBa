@@ -11,6 +11,7 @@ export interface Todo {
   priority: Priority;
   progress: number;
   due?: string;
+  remind?: string;
   created: string;
   updated: string;
   tags: string[];

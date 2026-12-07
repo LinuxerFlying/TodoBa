@@ -13,6 +13,7 @@ export function serializeTodo(todo: Todo): string {
     progress: todo.progress
   };
   if (todo.due) frontmatter.due = todo.due;
+  if (todo.remind) frontmatter.remind = todo.remind;
   frontmatter.created = todo.created;
   frontmatter.updated = todo.updated;
   if (todo.tags.length > 0) frontmatter.tags = todo.tags;
