@@ -62,25 +62,27 @@ jobs:
       - name: Install dependencies
         id: deps
         shell: pwsh
-        continue-on-error: true
         env:
           ELECTRON_MIRROR: https://github.com/electron/electron/releases/download/
           ELECTRON_BUILDER_BINARIES_MIRROR: https://github.com/electron-userland/electron-builder-binaries/releases/download/
         run: |
-          Write-Host "cwd=$PWD"
-          Write-Host "node=$(node -v) npm=$(npm -v) NODE_ENV=$env:NODE_ENV"
-          Write-Host "npm omit=$(npm config get omit) prefix=$(npm config get prefix)"
+          Write-Host "node=$(node -v) npm=$(npm -v)"
           # 用 cmd 包一层，避免 PowerShell 把 npm 的 stderr 当成错误记录
           $lines = & cmd /c "npm ci --registry=https://registry.npmjs.org/ --include=dev --no-audit --no-fund 2>&1"
           $code = $LASTEXITCODE
           $lines | Write-Host
-          $nm = Join-Path $PWD 'node_modules'
-          $count = if (Test-Path $nm) { (Get-ChildItem $nm -Force | Measure-Object).Count } else { -1 }
-          $tail = ($lines | Select-Object -Last 25) -join "`n"
-          $msg = (("exit=$code node_modules=$count`n" + $tail) -replace '%', '%25' -replace "`r", '').Replace("`n", '%0A')
-          Write-Host "::warning title=npm ci result::$msg"
-          if ($code -ne 0) { exit $code }
-          if ($count -lt 1) { throw "npm ci 退出码为 0 但没有生成 node_modules" }
+          if ($code -ne 0) {
+            # 锁文件万一又和 package.json 失配，回退到 npm install，至少让发布跑通
+            $msg = (($lines | Select-Object -Last 15) -join "`n") -replace '%', '%25' -replace "`r", ''
+            Write-Host ("::warning title=npm ci failed, falling back to npm install::" + $msg.Replace("`n", '%0A'))
+            $lines = & cmd /c "npm install --registry=https://registry.npmjs.org/ --include=dev --no-audit --no-fund 2>&1"
+            $code = $LASTEXITCODE
+            $lines | Write-Host
+            if ($code -ne 0) { throw "npm install 也失败了（exit $code）" }
+          }
+          if (-not (Test-Path (Join-Path $PWD 'node_modules/typescript'))) {
+            throw "依赖安装后仍找不到 typescript"
+          }
 
       - name: Typecheck
         id: types
