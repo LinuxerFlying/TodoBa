@@ -5,6 +5,7 @@ import { TodoEditor } from '../editor/TodoEditor';
 import { TodoListView } from '../list/TodoListView';
 import { useUiStore } from '../../store/useUiStore';
 import { SyncModal } from '../settings/SyncModal';
+import { ReminderCenter } from '../reminders/ReminderCenter';
 import { Toaster } from 'react-hot-toast';
 
 export function AppLayout() {
@@ -20,6 +21,7 @@ export function AppLayout() {
         </main>
         {editorOpen && <TodoEditor />}
         <SyncModal />
+        <ReminderCenter />
       </div>
       <Toaster
         position="bottom-right"

@@ -48,6 +48,13 @@ const api = {
       const handler = (_e: unknown, payload: unknown) => cb(payload);
       ipcRenderer.on('reminder:open', handler);
       return () => ipcRenderer.removeListener('reminder:open', handler);
+    },
+    onOpenCenter: (cb: () => void) => {
+      const handler = () => cb();
+      ipcRenderer.on('reminder:open-center', handler);
+      return () => {
+        ipcRenderer.removeListener('reminder:open-center', handler);
+      };
     }
   },
   app: {

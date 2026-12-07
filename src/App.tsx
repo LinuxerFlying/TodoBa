@@ -7,14 +7,10 @@ import { useUpdaterStore } from './store/useUpdaterStore';
 import { useHotkeys } from './hooks/useHotkeys';
 import { useUiStore } from './store/useUiStore';
 import { inMinutes } from './lib/date';
+import { openTodo } from './lib/open-todo';
 import toast from 'react-hot-toast';
 
 type FiredReminder = { id: string; title: string };
-
-function openTodo(id: string) {
-  useTodoStore.getState().select(id);
-  useUiStore.setState({ editorOpen: true });
-}
 
 function showReminderToast(items: FiredReminder[]) {
   const first = items[0];
@@ -127,9 +123,13 @@ function App() {
       if (!document.hasFocus()) return;
       showReminderToast(items);
     });
+    const offOpenCenter = window.api.reminders.onOpenCenter(() => {
+      useUiStore.getState().setReminderCenterOpen(true);
+    });
     return () => {
       offOpen();
       offFired();
+      offOpenCenter();
     };
   }, []);
 

@@ -71,7 +71,7 @@ electron-builder 配置嵌在 `package.json` 的 `"build"` 字段，`signAndEdit
 - `todos`：`list / read / create / update / delete / batchUpdate / versions / readVersion / rollback / onChange`
 - `settings`：`get / set`
 - `vault`：`pick / scan`
-- `reminders`：`list / test / snooze / complete / clear / onFired / onOpen`
+- `reminders`：`list / test / snooze / complete / clear / onFired / onOpen / onOpenCenter`
 - `app`：`getAutoLaunch / setAutoLaunch`
 - `window`：`minimize / maximize / close / isMaximized`（自定义标题栏用）
 
@@ -162,7 +162,7 @@ Markdown 正文……
 10. **frameless 窗口**：TitleBar 自己画 `-webkit-app-region: drag`，按钮区域 `no-drag`，最小化/最大化/关闭走 `window:*` IPC
 11. **提醒调度**（`services/reminders.ts`）：30s tick 兜底 + `scheduleNext` 到点精确定时器（误差 ~1s，0.7.1 起）；`lastNotifiedAt` 防重复通知，`snoozedUntil` 优先于 `remind`；启动宽限 15 分钟、休眠恢复宽限 12 小时，超出的只留在托盘列表不弹通知
 12. **提醒运行态与 Markdown 分离**：`remind` 进 frontmatter，`lastNotifiedAt`/`snoozedUntil` 进 `todoba-reminders.json`；换 vault 会清空运行态
-13. **托盘即提醒中心**：`tray.ts` 右键动态菜单按「待处理/稍后提醒/今天」分组，操作直接改 Markdown（`completeReminder`/`clearReminder` 会 `broadcast` 让渲染端刷新）；图标 `resources/tray.png`（有到期换 `tray-alert.png`），打包时随 `files` 进 asar
+13. **托盘即提醒中心**：`tray.ts` 右键动态菜单按「待处理/稍后提醒/今天」分组，操作直接改 Markdown（`completeReminder`/`clearReminder` 会 `broadcast` 让渲染端刷新）；单击托盘图标打开窗口，双击打开应用内提醒中心弹窗（`reminder:open-center` → `ReminderCenter`）；图标 `resources/tray.png`（有到期换 `tray-alert.png`），打包时随 `files` 进 asar
 14. **通知双通道**：窗口失焦时发系统通知（点击打开对应事项）；窗口聚焦时由渲染端弹 in-app toast，避免重复打扰
 15. **自启与单实例**：`app.requestSingleInstanceLock()` 防止自启 + 手动启动出现两个托盘；自启用 `setLoginItemSettings({ args: ['--hidden'] })`，仅打包版可用；`--hidden` 启动时不显示窗口，只留托盘
 

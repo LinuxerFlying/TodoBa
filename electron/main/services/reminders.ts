@@ -424,17 +424,24 @@ export async function snoozeReminder(id: string, until: string): Promise<void> {
 }
 
 export async function completeReminder(id: string): Promise<void> {
-  await updateTodo(id, { status: 'done', progress: 100 }, { broadcast: true });
+  const updated = await updateTodo(id, { status: 'done', progress: 100 }, { broadcast: true });
+  // Keep the cache in sync before returning so the reminder center re-lists
+  // immediately instead of waiting for the watcher round trip.
+  cache.set(id, updated);
+  emitUpdated();
+  scheduleNext();
 }
 
 export async function clearReminder(id: string): Promise<void> {
-  await updateTodo(id, { remind: undefined }, { broadcast: true });
+  const updated = await updateTodo(id, { remind: undefined }, { broadcast: true });
+  cache.set(id, updated);
   const items = getItems();
   if (items[id]) {
     delete items[id];
     saveItems(items);
   }
   emitUpdated();
+  scheduleNext();
 }
 
 export function openReminder(id: string): void {

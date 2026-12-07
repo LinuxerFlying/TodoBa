@@ -31,6 +31,7 @@ interface UiState {
   showArchived: boolean;
   sidebarOpen: boolean;
   editorOpen: boolean;
+  reminderCenterOpen: boolean;
   listSort: { field: SortField; dir: SortDir };
   listFilters: ListFilters;
   setView: (v: ViewMode) => void;
@@ -39,6 +40,7 @@ interface UiState {
   toggleArchived: () => void;
   toggleSidebar: () => void;
   toggleEditor: () => void;
+  setReminderCenterOpen: (open: boolean) => void;
   setListSort: (field: SortField) => void;
   setListFilter: <K extends FilterKey>(key: K, values: ListFilters[K]) => void;
   resetListControls: () => void;
@@ -56,6 +58,7 @@ export const useUiStore = create<UiState>()(
       showArchived: false,
       sidebarOpen: true,
       editorOpen: false,
+      reminderCenterOpen: false,
       listSort: DEFAULT_SORT,
       listFilters: DEFAULT_FILTERS,
       setView: (v) => set({ view: v }),
@@ -64,6 +67,7 @@ export const useUiStore = create<UiState>()(
       toggleArchived: () => set((s) => ({ showArchived: !s.showArchived })),
       toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
       toggleEditor: () => set((s) => ({ editorOpen: !s.editorOpen })),
+      setReminderCenterOpen: (open) => set({ reminderCenterOpen: open }),
       setListSort: (field) =>
         set((s) => {
           if (field === 'smart') return { listSort: { field: 'smart', dir: 'asc' } };

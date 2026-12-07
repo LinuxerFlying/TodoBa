@@ -13,7 +13,7 @@ import {
   type ReminderView
 } from './reminders';
 import { getAutoLaunch, isAutoLaunchSupported, setAutoLaunch } from './auto-launch';
-import { setQuitting, showMainWindow } from './window-manager';
+import { setQuitting, showMainWindow, sendToRenderer } from './window-manager';
 
 let tray: Tray | null = null;
 let unsubscribe: (() => void) | null = null;
@@ -210,10 +210,25 @@ export function createTray() {
     return;
   }
 
-  // Windows delivers a double click as its own event (and not always as a
-  // `click`), so listen to both to make the icon feel responsive.
-  tray.on('click', () => showMainWindow());
-  tray.on('double-click', () => showMainWindow());
+  // Single click brings the window up; double click goes straight to the
+  // in-app reminder center. Windows emits `click` before `double-click`, so the
+  // single-click action waits briefly to see whether a second click follows.
+  let clickTimer: NodeJS.Timeout | null = null;
+  tray.on('click', () => {
+    if (clickTimer) return;
+    clickTimer = setTimeout(() => {
+      clickTimer = null;
+      showMainWindow();
+    }, 260);
+  });
+  tray.on('double-click', () => {
+    if (clickTimer) {
+      clearTimeout(clickTimer);
+      clickTimer = null;
+    }
+    showMainWindow();
+    sendToRenderer('reminder:open-center', null);
+  });
   tray.on('right-click', () => {
     if (!tray) return;
     tray.popUpContextMenu(buildTrayMenu());

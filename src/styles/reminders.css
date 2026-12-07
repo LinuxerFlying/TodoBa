@@ -133,3 +133,105 @@
   border-color: var(--accent);
   color: var(--accent);
 }
+
+/* ===== Reminder center dialog ===== */
+.reminder-center {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: 62vh;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.reminder-center-empty {
+  padding: 40px 12px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.reminder-center-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.reminder-center-group-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-faint);
+  letter-spacing: 0.04em;
+}
+
+.reminder-center-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  transition: background 0.12s, border-color 0.12s;
+}
+
+.reminder-center-item:hover {
+  background: var(--bg-hover);
+  border-color: var(--accent);
+}
+
+.reminder-center-item.state-due {
+  border-left: 3px solid var(--danger);
+}
+
+.reminder-center-item.state-snoozed {
+  border-left: 3px solid var(--warning);
+}
+
+.reminder-center-main {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: baseline;
+  gap: 10px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.reminder-center-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reminder-center-time {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.reminder-center-item.state-due .reminder-center-time {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.reminder-center-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 4px;
+}
+
+.reminder-center-actions .btn {
+  height: 24px;
+  padding: 0 8px;
+  font-size: 11px;
+}
