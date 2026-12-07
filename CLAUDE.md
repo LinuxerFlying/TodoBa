@@ -21,6 +21,12 @@ npm run typecheck    # tsc --noEmit 类型检查（唯一的代码质量工具�
 
 **发版**：改 `package.json` + `package-lock.json` 的 `version` 并提交 → `git tag v0.7.4 && git push origin v0.7.4` → `.github/workflows/release.yml` 在 windows-latest 上构建，用 `GITHUB_TOKEN` 发布 Release（先 draft，`gh release edit --draft=false --latest` 转正）。工作流会校验 tag 与 package.json 版本一致，不一致直接失败。也可 `workflow_dispatch` 手填版本号。
 
+CI 踩坑备忘：
+- runner 在境外，仓库 `.npmrc` 的 npmmirror 源会超时/403，工作流里已把 lockfile 的 `resolved` 换成 `registry.npmjs.org` 并加 `--registry`
+- npm 10（CI）比 npm 11（本地）严格：锁文件内部缺条目时 `npm ci` 直接 EUSAGE。锁文件请用 `npx npm@10 install --package-lock-only` 生成，再用 `npx npm@10 ci --dry-run` 验证；工作流另有 `npm install` 兜底
+- npm 输出要经 `cmd /c` 执行，否则 PowerShell 会把 stderr 当错误
+- 构建失败排查：`npm ci` / `tsc` 的报错会写成 check-run annotation，用 `GET /repos/{owner}/{repo}/check-runs/{id}/annotations` 可匿名读取（job logs 接口需要 admin 权限）
+
 打包产物输出到 `release/`：
 - `release/TodoBa-Setup-{version}.exe` — NSIS 安装程序
 - `release/win-unpacked/TodoBa.exe` — 便携版（免安装直接运行）
