@@ -87,7 +87,24 @@ jobs:
           exit 1
 
       - name: Typecheck
-        run: npm run typecheck
+        id: types
+        shell: cmd
+        continue-on-error: true
+        run: |
+          npm run typecheck > "%RUNNER_TEMP%\typecheck.log" 2>&1
+          set RC=%ERRORLEVEL%
+          type "%RUNNER_TEMP%\typecheck.log"
+          if not "%RC%"=="0" exit /b %RC%
+
+      - name: Report typecheck failure
+        if: steps.types.outcome == 'failure'
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP 'typecheck.log'
+          $lines = if (Test-Path $log) { Get-Content $log -Tail 60 } else { @('typecheck.log missing') }
+          $msg = (($lines -join "`n") -replace '%', '%25' -replace "`r", '').Replace("`n", '%0A')
+          Write-Host "::error title=typecheck failed::$msg"
+          exit 1
 
       # electron-builder 会自动创建 draft Release 并上传 exe / blockmap / latest.yml
       - name: Build & publish (draft)
