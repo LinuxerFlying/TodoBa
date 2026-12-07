@@ -19,6 +19,8 @@ npm run package:win  # 构建 + Windows NSIS x64 安装包
 npm run typecheck    # tsc --noEmit 类型检查（唯一的代码质量工具，无 lint/测试）
 ```
 
+**发版**：改 `package.json` + `package-lock.json` 的 `version` 并提交 → `git tag v0.7.4 && git push origin v0.7.4` → `.github/workflows/release.yml` 在 windows-latest 上构建，用 `GITHUB_TOKEN` 发布 Release（先 draft，`gh release edit --draft=false --latest` 转正）。工作流会校验 tag 与 package.json 版本一致，不一致直接失败。也可 `workflow_dispatch` 手填版本号。
+
 打包产物输出到 `release/`：
 - `release/TodoBa-Setup-{version}.exe` — NSIS 安装程序
 - `release/win-unpacked/TodoBa.exe` — 便携版（免安装直接运行）

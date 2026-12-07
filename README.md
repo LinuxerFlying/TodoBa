@@ -55,6 +55,17 @@ npm run package    # 打包为可安装程序 (Windows NSIS)
 npm run typecheck  # 类型检查
 ```
 
+### 发版（GitHub Actions 自动）
+
+```bash
+# 1. 先改版本号（package.json + package-lock.json），提交
+# 2. 打 tag 并推送，剩下的交给 Actions
+git tag v0.7.4
+git push origin v0.7.4
+```
+
+工作流 `.github/workflows/release.yml` 会在 Windows runner 上构建并发布 Release（exe + blockmap + latest.yml），已安装的客户端启动后会检测到新版本。也可在 Actions 页面手动 `Run workflow` 并填写版本号。
+
 ## 🗂️ 项目结构
 
 ```
