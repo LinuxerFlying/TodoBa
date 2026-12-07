@@ -41,7 +41,7 @@ npm run typecheck    # tsc --noEmit 类型检查（唯一的代码质量工具�
 - `@/*` → `src/*`
 - `@main/*` → `electron/main/*`
 
-electron-builder 配置嵌在 `package.json` 的 `"build"` 字段，`signAndEditExecutable: false` 跳过代码签名（本地工具无需证书）。
+electron-builder 配置嵌在 `package.json` 的 `"build"` 字段，`signAndEditExecutable: false` 跳过代码签名（本地工具无需证书）。NSIS 为「辅助安装」模式（`oneClick: false` + `allowToChangeInstallationDirectory`），安装时可选择目录、创建桌面/开始菜单快捷方式。
 
 ## Architecture（三进程 Electron 架构）
 

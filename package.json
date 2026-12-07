@@ -1,7 +1,7 @@
 {
   "name": "todoba",
   "productName": "TodoBa",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "description": "Evernote-style Markdown todo manager with Eisenhower-matrix kanban and multi-theme support",
   "main": "out/main/index.js",
   "author": "TodoBa",
@@ -83,9 +83,13 @@
       "signAndEditExecutable": false
     },
     "nsis": {
-      "oneClick": true,
+      "oneClick": false,
       "perMachine": false,
-      "allowElevation": true
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "TodoBa"
     },
     "publish": {
       "provider": "github",
