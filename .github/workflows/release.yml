@@ -50,8 +50,27 @@ jobs:
           "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
           Write-Host "准备发布 v$ver"
 
+      # 仓库的 .npmrc 指向 npmmirror（国内加速），GitHub runner 在境外，直连镜像
+      # 经常超时/403，所以 CI 里统一换回官方源，并把 lockfile 里的 resolved 地址一起改掉。
       - name: Install dependencies
-        run: npm ci
+        shell: pwsh
+        env:
+          ELECTRON_MIRROR: https://github.com/electron/electron/releases/download/
+          ELECTRON_BUILDER_BINARIES_MIRROR: https://github.com/electron-userland/electron-builder-binaries/releases/download/
+        run: |
+          node -v
+          npm -v
+          $lock = Get-Content package-lock.json -Raw
+          $lock = $lock.Replace('https://registry.npmmirror.com/', 'https://registry.npmjs.org/')
+          Set-Content package-lock.json -Value $lock -NoNewline
+          for ($i = 1; $i -le 2; $i++) {
+            Write-Host "npm ci (attempt $i)"
+            npm ci --registry=https://registry.npmjs.org/ --no-audit --no-fund
+            if ($LASTEXITCODE -eq 0) { break }
+            if ($i -eq 2) { throw "npm ci failed after 2 attempts" }
+            Write-Host "npm ci failed, retrying in 15s..."
+            Start-Sleep -Seconds 15
+          }
 
       - name: Typecheck
         run: npm run typecheck
@@ -61,6 +80,7 @@ jobs:
         run: npm run package:win -- --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ELECTRON_BUILDER_BINARIES_MIRROR: https://github.com/electron-userland/electron-builder-binaries/releases/download/
 
       # 上传成功后再把 draft 转正，避免出现「已发布但缺少 latest.yml」的半成品
       - name: Publish release
