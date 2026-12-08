@@ -49,7 +49,7 @@ CI 踩坑备忘：
 - `@/*` → `src/*`
 - `@main/*` → `electron/main/*`
 
-electron-builder 配置嵌在 `package.json` 的 `"build"` 字段，`signAndEditExecutable: false` 跳过代码签名（本地工具无需证书）。NSIS 为「辅助安装」模式（`oneClick: false` + `allowToChangeInstallationDirectory`），安装时可选择目录、创建桌面/开始菜单快捷方式。
+electron-builder 配置嵌在 `package.json` 的 `"build"` 字段。`signAndEditExecutable: true`（默认值，**0.7.5 起改为 true**；此前是 false，导致 electron-builder 跳过整个 exe 资源编辑——版本信息、`--set-icon` 图标全都不写，0.7.4 及更早的安装版图标一直是 Electron 默认图标）。代码签名无证书时自动跳过（日志里 `no signing info identified, signing is skipped`），无需手动关闭。NSIS 为「辅助安装」模式（`oneClick: false` + `allowToChangeInstallationDirectory`），安装时可选择目录、创建桌面/开始菜单快捷方式。
 
 ## Architecture（三进程 Electron 架构）
 
