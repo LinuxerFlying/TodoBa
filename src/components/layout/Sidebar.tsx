@@ -3,9 +3,6 @@ import { useUiStore } from '../../store/useUiStore';
 import { SearchBar } from './SearchBar';
 import { TagList } from './TagList';
 import { ThemeSelector } from '../settings/ThemeSelector';
-import { ReminderSetting } from '../settings/ReminderSetting';
-import { VaultPathSetting } from '../settings/VaultPathSetting';
-import { SyncSetting } from '../settings/SyncSetting';
 import { UpdateSetting } from '../settings/UpdateSetting';
 import { cx } from '../../lib/classnames';
 import toast from 'react-hot-toast';
@@ -60,13 +57,11 @@ export function Sidebar() {
           <div className="sidebar-divider" />
           <ThemeSelector />
           <div className="sidebar-divider" />
-          <ReminderSetting />
-          <div className="sidebar-divider" />
-          <VaultPathSetting />
-          <div className="sidebar-divider" />
-          <SyncSetting />
-          <div className="sidebar-divider" />
           <UpdateSetting />
+          <div className="sidebar-divider" />
+          <p className="sidebar-tray-hint">
+            提醒、安全、数据目录、云同步已移到托盘右键菜单
+          </p>
         </div>
       </aside>
       <button

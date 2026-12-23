@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { AppLayout } from './components/layout/AppLayout';
 import { LoginScreen } from './components/auth/LoginScreen';
 import { useSettingsStore } from './store/useSettingsStore';
@@ -71,12 +71,48 @@ function App() {
   const authPhase = useAuthStore((s) => s.phase);
   const initAuth = useAuthStore((s) => s.init);
   const unlocked = authPhase === 'ready';
+  // 锁定期间收到的「打开某条提醒 / 打开提醒中心 / 云同步设置」请求，登录后再执行。
+  const pendingOpenIdRef = useRef<string | null>(null);
+  const pendingCenterRef = useRef(false);
+  const pendingSyncRef = useRef(false);
 
   useHotkeys();
 
   useEffect(() => {
     void initAuth();
   }, [initAuth]);
+
+  // 主进程发起的锁定（托盘右键「锁定」/ 无操作自动锁定）：回到登录页。
+  useEffect(() => {
+    const offLock = window.api.app.onLockRequest((payload) => {
+      const reason = (payload as { reason?: 'manual' | 'idle' } | null)?.reason;
+      useUiStore.getState().setReminderCenterOpen(false);
+      useAuthStore.getState().lock(reason === 'idle' ? 'idle' : 'manual');
+    });
+    return offLock;
+  }, []);
+
+  // 节流上报键鼠活动，主进程据此判断「无操作」时长并自动锁定。
+  useEffect(() => {
+    const ACTIVITY_EVENTS = ['mousemove', 'mousedown', 'keydown', 'wheel', 'touchstart'] as const;
+    let last = 0;
+    const ping = () => {
+      const now = Date.now();
+      if (now - last < 15_000) return;
+      last = now;
+      window.api.activity.ping();
+    };
+    ACTIVITY_EVENTS.forEach((name) =>
+      window.addEventListener(name, ping, { passive: true } as AddEventListenerOptions)
+    );
+    window.addEventListener('focus', ping);
+    window.addEventListener('blur', ping);
+    return () => {
+      ACTIVITY_EVENTS.forEach((name) => window.removeEventListener(name, ping));
+      window.removeEventListener('focus', ping);
+      window.removeEventListener('blur', ping);
+    };
+  }, []);
 
   // 登录界面阶段也要应用已保存的主题（否则登录窗永远用默认主题，
   // 选过深色主题的用户在登录时会闪一下浅色）
@@ -93,6 +129,7 @@ function App() {
     if (!unlocked) return;
     let offChanges: (() => void) | null = null;
     let offPulled: (() => void) | null = null;
+    let offVault: (() => void) | null = null;
     (async () => {
       await initSettings();
       await initSync().catch(() => undefined);
@@ -111,10 +148,15 @@ function App() {
       offPulled = window.api.sync.onPulled(() => {
         loadAll().catch((e) => toast.error('同步后刷新失败：' + String(e)));
       }) as () => void;
+      // 托盘里切换数据目录后重新加载事项
+      offVault = window.api.vault.onSwitched(() => {
+        loadAll().catch((e) => toast.error('切换数据目录后刷新失败：' + String(e)));
+      }) as () => void;
     })();
     return () => {
       offChanges?.();
       offPulled?.();
+      offVault?.();
     };
   }, [unlocked, initSettings, initSync, initUpdater, loadAll, upsertOne, removeOne, reloadOne]);
 
@@ -138,8 +180,11 @@ function App() {
     const offOpen = window.api.reminders.onOpen((payload) => {
       const id = (payload as { id?: string } | null)?.id;
       if (!id) return;
-      // 未登录时不打开编辑器，避免盖在登录页上
-      if (useAuthStore.getState().phase !== 'ready') return;
+      // 未登录时不打开编辑器，避免盖在登录页上；先记下来，登录后补开
+      if (useAuthStore.getState().phase !== 'ready') {
+        pendingOpenIdRef.current = id;
+        return;
+      }
       openTodo(id);
     });
     const offFired = window.api.reminders.onFired((payload) => {
@@ -153,15 +198,44 @@ function App() {
       showReminderToast(items);
     });
     const offOpenCenter = window.api.reminders.onOpenCenter(() => {
-      if (useAuthStore.getState().phase !== 'ready') return;
+      if (useAuthStore.getState().phase !== 'ready') {
+        pendingCenterRef.current = true;
+        return;
+      }
       useUiStore.getState().setReminderCenterOpen(true);
+    });
+    const offSyncModal = window.api.sync.onOpenModal(() => {
+      if (useAuthStore.getState().phase !== 'ready') {
+        pendingSyncRef.current = true;
+        return;
+      }
+      useSyncStore.getState().openModal();
     });
     return () => {
       offOpen();
       offFired();
       offOpenCenter();
+      offSyncModal();
     };
   }, []);
+
+  // 解锁后处理锁定期间积压的打开请求。
+  useEffect(() => {
+    if (!unlocked) return;
+    const pendingId = pendingOpenIdRef.current;
+    if (pendingId) {
+      pendingOpenIdRef.current = null;
+      openTodo(pendingId);
+    }
+    if (pendingCenterRef.current) {
+      pendingCenterRef.current = false;
+      useUiStore.getState().setReminderCenterOpen(true);
+    }
+    if (pendingSyncRef.current) {
+      pendingSyncRef.current = false;
+      useSyncStore.getState().openModal();
+    }
+  }, [unlocked]);
 
   if (!unlocked) return <LoginScreen />;
 

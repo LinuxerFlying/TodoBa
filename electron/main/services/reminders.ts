@@ -306,6 +306,14 @@ export function getDueCount(): number {
   return listReminderViews().filter((v) => v.state === 'due').length;
 }
 
+/**
+ * 是否有「已提醒过、仍待处理」的事项：到点未处理（due）或用户稍后提醒（snoozed）。
+ * 托盘双击据此决定是打开提醒中心还是只打开主窗口。
+ */
+export function hasPendingReminders(): boolean {
+  return listReminderViews().some((v) => v.state === 'due' || v.state === 'snoozed');
+}
+
 interface TickOptions {
   startup?: boolean;
   resume?: boolean;
@@ -447,22 +455,6 @@ export async function clearReminder(id: string): Promise<void> {
 export function openReminder(id: string): void {
   showMainWindow();
   sendToRenderer('reminder:open', { id });
-}
-
-export function testNotification(): boolean {
-  if (!Notification.isSupported()) return false;
-  const sound = getSettings().reminderSound;
-  const notification = new Notification({
-    title: 'TodoBa 测试提醒',
-    body: '通知工作正常，提醒会按时送达。',
-    silent: !sound
-  });
-  activeNotifications.add(notification);
-  const cleanup = () => activeNotifications.delete(notification);
-  notification.on('close', cleanup);
-  notification.on('failed', cleanup);
-  notification.show();
-  return true;
 }
 
 export async function tickNow(): Promise<void> {

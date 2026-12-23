@@ -14,6 +14,12 @@ import { vaultWatcher } from './services/file-watcher';
 import { startReminders, stopReminders, restartReminders, tickNow } from './services/reminders';
 import { createTray, destroyTray, isTrayReady } from './services/tray';
 import {
+  noteActivity,
+  setSessionUnlocked,
+  startLockWatcher,
+  stopLockWatcher
+} from './services/lock-manager';
+import {
   getMainWindow,
   isQuitting,
   setMainWindow,
@@ -99,6 +105,7 @@ ipcMain.handle('window:close', () => {
 ipcMain.handle('window:setLockedMode', (_e, { locked }: { locked: boolean }) => {
   const w = BrowserWindow.fromWebContents(_e.sender) ?? win;
   if (!w || w.isDestroyed()) return false;
+  setSessionUnlocked(!locked);
   const size = locked ? LOGIN_WINDOW : MAIN_WINDOW;
   w.setMinimumSize(size.minWidth, size.minHeight);
   // 最大化/全屏时先不动尺寸，等取消后再恢复；普通状态下直接切到目标尺寸
@@ -107,6 +114,11 @@ ipcMain.handle('window:setLockedMode', (_e, { locked }: { locked: boolean }) => 
     w.center();
   }
   return true;
+});
+
+// 渲染端节流上报的键鼠活动，用于「无操作自动锁定」计时。
+ipcMain.on('activity:ping', () => {
+  noteActivity();
 });
 
 registerSettingsIpc({
@@ -279,6 +291,7 @@ async function boot() {
   syncEngine.refreshConfigState();
   createWindow();
   createTray();
+  startLockWatcher();
   await startReminders(vaultPath);
   if (!VITE_DEV_SERVER_URL) initUpdater();
 }
@@ -289,6 +302,7 @@ app.on('before-quit', () => {
 
 app.on('will-quit', () => {
   stopReminders();
+  stopLockWatcher();
   destroyTray();
   vaultWatcher.stop();
 });

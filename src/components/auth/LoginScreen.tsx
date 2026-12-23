@@ -19,6 +19,7 @@ export function LoginScreen() {
   const lastLoginAt = useAuthStore((s) => s.lastLoginAt);
   const error = useAuthStore((s) => s.error);
   const busy = useAuthStore((s) => s.busy);
+  const lockReason = useAuthStore((s) => s.lockReason);
   const login = useAuthStore((s) => s.login);
   const setup = useAuthStore((s) => s.setup);
   const reset = useAuthStore((s) => s.reset);
@@ -100,6 +101,9 @@ export function LoginScreen() {
             <div className="login-hello-sub">
               {isSetup ? '创建一个只属于本机的账号，密码仅存于本机' : '输入密码，解锁你的待办事项'}
             </div>
+            {lockReason && !isSetup && (
+              <div className="login-lock-note">{lockReason}</div>
+            )}
           </div>
         </div>
 

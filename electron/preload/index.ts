@@ -30,7 +30,14 @@ const api = {
   },
   vault: {
     pick: () => ipcRenderer.invoke('vault:pick'),
-    scan: () => ipcRenderer.invoke('vault:scan')
+    scan: () => ipcRenderer.invoke('vault:scan'),
+    onSwitched: (cb: (payload: unknown) => void) => {
+      const handler = (_e: unknown, payload: unknown) => cb(payload);
+      ipcRenderer.on('vault:switched', handler);
+      return () => {
+        ipcRenderer.removeListener('vault:switched', handler);
+      };
+    }
   },
   auth: {
     status: () => ipcRenderer.invoke('auth:status'),
@@ -42,7 +49,6 @@ const api = {
   },
   reminders: {
     list: () => ipcRenderer.invoke('reminders:list'),
-    test: () => ipcRenderer.invoke('reminders:test'),
     snooze: (id: string, until: string) =>
       ipcRenderer.invoke('reminders:snooze', { id, until }),
     complete: (id: string) => ipcRenderer.invoke('reminders:complete', { id }),
@@ -69,7 +75,17 @@ const api = {
     getAutoLaunch: () => ipcRenderer.invoke('app:getAutoLaunch'),
     setAutoLaunch: (enabled: boolean) =>
       ipcRenderer.invoke('app:setAutoLaunch', { enabled }),
-    quit: () => ipcRenderer.invoke('app:quit')
+    quit: () => ipcRenderer.invoke('app:quit'),
+    onLockRequest: (cb: (payload: unknown) => void) => {
+      const handler = (_e: unknown, payload: unknown) => cb(payload);
+      ipcRenderer.on('app:lock', handler);
+      return () => {
+        ipcRenderer.removeListener('app:lock', handler);
+      };
+    }
+  },
+  activity: {
+    ping: () => ipcRenderer.send('activity:ping')
   },
   assets: {
     import: () => ipcRenderer.invoke('assets:import')
@@ -97,6 +113,13 @@ const api = {
       const handler = (_e: unknown, payload: unknown) => cb(payload);
       ipcRenderer.on('sync:state', handler);
       return () => ipcRenderer.removeListener('sync:state', handler);
+    },
+    onOpenModal: (cb: () => void) => {
+      const handler = () => cb();
+      ipcRenderer.on('sync:open-modal', handler);
+      return () => {
+        ipcRenderer.removeListener('sync:open-modal', handler);
+      };
     },
     encryption: {
       getState: () => ipcRenderer.invoke('sync:encryption:getState'),

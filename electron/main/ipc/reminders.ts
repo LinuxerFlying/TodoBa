@@ -3,15 +3,12 @@ import {
   clearReminder,
   completeReminder,
   listReminderViews,
-  snoozeReminder,
-  testNotification
+  snoozeReminder
 } from '../services/reminders';
 import { getAutoLaunch, isAutoLaunchSupported, setAutoLaunch } from '../services/auto-launch';
 
 export function registerRemindersIpc() {
   ipcMain.handle('reminders:list', () => listReminderViews());
-
-  ipcMain.handle('reminders:test', () => ({ ok: testNotification() }));
 
   ipcMain.handle('reminders:snooze', async (_e, { id, until }: { id: string; until: string }) => {
     await snoozeReminder(id, until);

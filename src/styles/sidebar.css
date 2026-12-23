@@ -156,6 +156,13 @@
   margin-bottom: 6px;
 }
 
+.sidebar-tray-hint {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--text-faint);
+}
+
 /* Tags */
 .tag-list {
   margin-bottom: 4px;
@@ -236,18 +243,6 @@
 }
 
 /* Vault */
-.vault-path {
-  font-size: 11px;
-  color: var(--text-muted);
-  word-break: break-all;
-  background: var(--bg);
-  padding: 6px 8px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  margin-bottom: 6px;
-  max-height: 40px;
-  overflow: hidden;
-}
 .vault-pick-btn {
   width: 100%;
   padding: 5px;
