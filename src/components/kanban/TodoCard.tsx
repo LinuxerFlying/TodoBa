@@ -1,9 +1,12 @@
+import { useState } from 'react';
 import { useDraggable } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
 import type { Todo } from '../../types/todo';
 import { STATUS_LABELS } from '../../types/todo';
 import { cx } from '../../lib/classnames';
 import { formatDate, formatReminder, isOverdue, isReminderDue } from '../../lib/date';
+import { useTodoStore } from '../../store/useTodoStore';
+import { ProgressBar } from '../ui/ProgressBar';
 
 interface Props {
   todo: Todo;
@@ -27,6 +30,10 @@ function PriorityDot({ priority }: { priority: Todo['priority'] }) {
 }
 
 export function TodoCard({ todo, selected, onClick, onDoubleClick, onContextMenu }: Props) {
+  const update = useTodoStore((s) => s.update);
+  const [progressPreview, setProgressPreview] = useState<number | null>(null);
+  const shownProgress = progressPreview ?? todo.progress;
+
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: todo.id,
     data: { quadrant: todo.quadrant }
@@ -62,17 +69,16 @@ export function TodoCard({ todo, selected, onClick, onDoubleClick, onContextMenu
       <div className="todo-title">
         <StatusIcon status={todo.status} /> {todo.title}
       </div>
-      {todo.progress > 0 && (
-        <div className="todo-progress">
-          <div
-            className={cx('todo-progress-bar', todo.progress >= 100 && 'full')}
-            style={{ width: `${todo.progress}%` }}
-          />
-        </div>
-      )}
+      <ProgressBar
+        className="todo-progress"
+        value={todo.progress}
+        disabled={todo.status !== 'in-progress'}
+        onPreview={setProgressPreview}
+        onChange={(v) => update(todo.id, { progress: v })}
+      />
       <div className="todo-meta">
         <PriorityDot priority={todo.priority} />
-        <span className="todo-meta-item">{todo.progress}%</span>
+        <span className="todo-meta-item">{shownProgress}%</span>
         {todo.due && (
           <span className={cx('todo-meta-item', overdue && 'overdue')}>
             📅 {formatDate(todo.due)}

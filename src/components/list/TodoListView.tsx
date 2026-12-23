@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useTodoStore } from '../../store/useTodoStore';
 import { useUiStore, type SortField } from '../../store/useUiStore';
 import { QUADRANT_LABELS, STATUS_LABELS, PRIORITY_LABELS } from '../../types/todo';
@@ -8,6 +8,7 @@ import { formatDate, formatReminder, isOverdue, isReminderDue } from '../../lib/
 import { compareTodos, hasActiveFilters, matchesListFilters } from '../../lib/sort';
 import { ListToolbar } from './ListToolbar';
 import { useContextMenu } from '../ui/ContextMenu';
+import { ProgressBar } from '../ui/ProgressBar';
 import { buildTodoMenuItems } from '../../lib/todo-menu';
 
 function matchesSearch(t: Todo, q: string, tag: string | null, showArchived: boolean) {
@@ -47,6 +48,11 @@ export function TodoListView() {
   const todos = useTodoStore((s) => s.todos);
   const selectedId = useTodoStore((s) => s.selectedId);
   const select = useTodoStore((s) => s.select);
+  const update = useTodoStore((s) => s.update);
+  const [progressPreview, setProgressPreview] = useState<{
+    id: string;
+    value: number;
+  } | null>(null);
   const search = useUiStore((s) => s.searchQuery);
   const activeTag = useUiStore((s) => s.activeTag);
   const showArchived = useUiStore((s) => s.showArchived);
@@ -199,17 +205,18 @@ export function TodoListView() {
                   <td style={{ fontSize: 12 }}>{STATUS_LABELS[t.status]}</td>
                   <td style={{ fontSize: 12 }}>{PRIORITY_LABELS[t.priority]}</td>
                   <td>
-                    <div className="list-progress">
-                      <div
-                        className="list-progress-bar"
-                        style={{
-                          width: `${t.progress}%`,
-                          background:
-                            t.progress >= 100 ? 'var(--success)' : 'var(--accent)'
-                        }}
-                      />
-                    </div>
-                    <span className="list-progress-val">{t.progress}%</span>
+                    <ProgressBar
+                      className="list-progress"
+                      value={t.progress}
+                      disabled={t.status !== 'in-progress'}
+                      onPreview={(v) =>
+                        setProgressPreview(v === null ? null : { id: t.id, value: v })
+                      }
+                      onChange={(v) => update(t.id, { progress: v })}
+                    />
+                    <span className="list-progress-val">
+                      {progressPreview?.id === t.id ? progressPreview.value : t.progress}%
+                    </span>
                   </td>
                   <td
                     style={{

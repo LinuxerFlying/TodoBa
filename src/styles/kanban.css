@@ -136,20 +136,7 @@
   white-space: nowrap;
 }
 .todo-progress {
-  height: 4px;
-  background: var(--bg-hover);
-  border-radius: 2px;
-  overflow: hidden;
-  margin-bottom: 6px;
-}
-.todo-progress-bar {
-  height: 100%;
-  background: var(--accent);
-  border-radius: 2px;
-  transition: width 0.25s ease;
-}
-.todo-progress-bar.full {
-  background: var(--success);
+  margin-bottom: 4px;
 }
 .todo-meta {
   display: flex;
@@ -220,6 +207,9 @@
 .priority-dot.p-critical { background: var(--danger); box-shadow: 0 0 0 2px var(--danger-soft); }
 
 /* Drag overlay */
+.drag-overlay {
+  pointer-events: none;
+}
 .drag-overlay .todo-card {
   box-shadow: var(--shadow-lg);
   transform: rotate(2deg);

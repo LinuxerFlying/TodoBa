@@ -165,6 +165,7 @@ export function MetadataForm({ todo, onChange }: Props) {
 
         <ProgressSlider
           value={todo.progress}
+          disabled={todo.status !== 'in-progress'}
           onChange={(v) => onChange({ progress: v })}
         />
       </div>

@@ -67,6 +67,12 @@
   flex: 1;
   accent-color: var(--accent);
 }
+.editor-progress.is-disabled {
+  opacity: 0.55;
+}
+.editor-progress.is-disabled input[type="range"] {
+  cursor: not-allowed;
+}
 .editor-progress-val {
   font-size: 11px;
   color: var(--text-muted);

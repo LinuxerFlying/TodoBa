@@ -88,6 +88,14 @@ export async function updateTodo(
   if (!existing) throw new Error(`Todo ${id} not found`);
 
   const updated: Todo = { ...existing, ...patch, id, updated: now() };
+  // 进度只能在「进行中」状态下修改；状态切换（如标记完成/待办）可同时写入配套进度
+  if (
+    patch.progress !== undefined &&
+    patch.status === undefined &&
+    existing.status !== 'in-progress'
+  ) {
+    updated.progress = existing.progress;
+  }
   if (patch.remind !== undefined) {
     updated.remind = normalizeRemind(patch.remind);
   }
