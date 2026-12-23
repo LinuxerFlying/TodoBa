@@ -4,12 +4,26 @@
 
 ![technology](https://img.shields.io/badge/Electron-33-47848F) ![react](https://img.shields.io/badge/React-18-61DAFB) ![typescript](https://img.shields.io/badge/TypeScript-5-3178C6) ![release](https://img.shields.io/github/v/release/LinuxerFlying/TodoBa?color=2DBE60&label=release)
 
+## 📸 界面预览
+
+| 四象限看板 | 列表视图 |
+| --- | --- |
+| ![四象限看板](docs/screenshots/kanban.png) | ![列表视图](docs/screenshots/list.png) |
+
+| 事项编辑（富文本 / Markdown） | 深色主题 |
+| --- | --- |
+| ![事项编辑](docs/screenshots/editor.png) | ![深色主题](docs/screenshots/dark.png) |
+
+<p align="center">
+  <img src="docs/screenshots/login.png" alt="登录页" width="320" />
+</p>
+
 ## ✨ 功能特性
 
 - **📝 Markdown 一事项一文件**：数据完全保存在本地 Markdown 文件中，便于版本控制、外部编辑、数据迁移
 - **🎯 四象限看板**（艾森豪威尔矩阵）：紧急重要 / 重要不紧急 / 紧急不重要 / 不重要不紧急，拖放即可分类
 - **🕘 版本历史与回滚**：每次修改前自动快照旧内容，每个事项保留 50 个历史版本，随时回滚
-- **📊 进度管理**：每个事项支持 0–100% 进度滑块
+- **📊 进度管理**：每个事项支持 0–100% 进度，看板卡片与列表均可直接拖动进度条或用左右箭头调节（仅「进行中」状态可修改）
 - **🔔 定时提醒**：每个事项可设置一个提醒时间，到点弹出 Windows 通知；支持稍后提醒 / 完成 / 清除 / 暂停
 - **🖥️ 托盘常驻**：关闭窗口后继续在托盘运行，提醒不中断；托盘右键即「设置中心」——提醒设置、安全（自动锁定）、数据目录、云同步、开机自启全在托盘菜单里
 - **☁️ WebDAV 云同步**：支持坚果云 / 自定义 WebDAV 服务器，可选 AES-256 加密，冲突自动备份
